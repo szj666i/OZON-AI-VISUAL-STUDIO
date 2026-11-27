@@ -4,13 +4,14 @@
 - [项目概述](product/project-overview.md)
 - [产品需求说明（PRD）](product/requirements.md)
 - [商品管理页面需求](product/product-management.md)
+- [图像工作台功能需求](product/image-workbench.md)
 
 ## 技术方案
 - [总体技术架构](architecture/technical-architecture.md)
 - [数据库设计草案](architecture/database-design.md)
 - [Ozon API 集成方案](architecture/ozon-api-integration.md)
-- [图像生成 API 集成方案](architecture/image-generation-integration.md)
-- [现有独立生图原型评估](architecture/legacy-image-studio-assessment.md)
+- [图像工作台与 API 集成方案](architecture/image-generation-integration.md)
+- [图像工作台参考功能拆解](architecture/image-workbench-reference.md)
 
 ## 开发管理
 - [开发路线图](development/roadmap.md)
