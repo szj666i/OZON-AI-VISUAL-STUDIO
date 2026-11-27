@@ -187,6 +187,7 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 聊天归档：chat-history/README.md
 - 知识库维护规则：docs/knowledge-base-maintenance.md
 - Agent 方案完善任务书：docs/agent-handoff/plan-only-agent-brief.md
+- GitHub Agent 方案完善任务：[#1 完成七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
 
 ## 12. 聊天记录完整性说明
 

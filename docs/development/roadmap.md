@@ -73,3 +73,6 @@
 - Agent 按 `docs/agent-handoff/plan-only-agent-brief.md` 执行。
 - 方案工作在独立文档分支进行，完成后创建 Draft PR，不自行合并。
 - 七项方案完成后由用户审核；在用户另行授权前，工程初始化和所有代码任务保持未开始。
+
+
+GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。

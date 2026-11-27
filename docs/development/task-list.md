@@ -155,3 +155,5 @@
 - [ ] 跨文档一致性检查，清理已被最新技术栈替代的旧记录。
 - [ ] 提交方案 Draft PR 和最终审查报告，等待用户审核；不得合并。
 
+
+GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。

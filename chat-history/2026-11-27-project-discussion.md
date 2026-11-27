@@ -205,3 +205,6 @@
 本次授权不包括：创建工程、编写/修改应用源码、脚本、SQL DDL/migration、API Client、Worker、安装依赖、运行服务、初始化数据库、调用真实 Ozon/太极 API 或合并 PR。
 
 代码开发仍须在七项方案完成、用户审阅并另行明确授权后才能开始。Agent 任务书位于 `docs/agent-handoff/plan-only-agent-brief.md`，决策编号 D-022。
+
+
+GitHub 已建立 Agent 方案完善任务 [Issue #1](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。该 Issue 仅作为 Plan-only 任务入口，未自动指派或启动外部 Agent。
