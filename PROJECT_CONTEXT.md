@@ -67,6 +67,9 @@
 | D-016 | 价格历史 | 最高价格、促销限制、成本、申报价值保留每次变动历史，可在商品详情查看 |
 | D-017 | GitHub 知识库 | 本仓库作为项目唯一知识库；不同聊天通过读取同一仓库延续项目 |
 | D-018 | 聊天变更同步 | 每次有实质需求/决策/方案/任务变化时，更新相关文档、聊天纪要和 Git 记录 |
+| D-019 | 方案先行与开发授权 | 当前聊天阶段只完成全套方案；后续由 Agent 编写代码。未得到用户明确批准前不得创建工程、编写/修改应用代码或启动开发 | 已确认 |
+| D-020 | 前一版技术栈 | 原生 HTML/CSS/JavaScript + Python/FastAPI + SQLAlchemy + PostgreSQL 17 + Uvicorn + Debian 13/Nginx；已被 D-021 替代，不再作为当前选型 | 已被替代 |
+| D-021 | 最新核心技术栈 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor，不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3） | 已确认 |
 
 ## 5. 核心技术栈与数据库基线（以最新截图为准）
 

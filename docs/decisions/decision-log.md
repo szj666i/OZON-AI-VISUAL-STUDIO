@@ -23,7 +23,8 @@
 | D-017 | 新聊天接入 | 新聊天连接同一仓库，先读取 PROJECT_CONTEXT、AGENTS、PRD、决策、任务和聊天归档，再继续开发 | 已确认 |
 | D-018 | Git 交付流程 | 日常代码开发使用 Git commit；阶段性功能交付使用 Git 分支 + Pull Request | 已确认 |
 | D-019 | 方案先行与开发授权 | 当前聊天阶段只完成全套方案；后续由 Agent 编写代码。未得到用户明确批准前，任何助手或 Agent 不得创建工程、编写/修改应用代码或启动开发 | 已确认 |
-| D-020 | 前一版技术栈 | 原生 HTML/CSS/JavaScript + Python/FastAPI + SQLAlchemy + PostgreSQL 17 + Uvicorn + Debian 13/Nginx；该选型曾按前一张截图确认，现已被 D-021 替代 | 已被替代 |\n| D-021 | 最新核心技术栈 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor，不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3） | 已确认 |
+| D-020 | 前一版技术栈 | 原生 HTML/CSS/JavaScript + Python/FastAPI + SQLAlchemy + PostgreSQL 17 + Uvicorn + Debian 13/Nginx；该选型曾按前一张截图确认，现已被 D-021 替代 | 已被替代 |
+| D-021 | 最新核心技术栈 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor，不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3） | 已确认 |
 
 ## 强制阶段规则
 
