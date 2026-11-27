@@ -1,6 +1,6 @@
 # SQLite 数据库设计（物理模型方案 v1.0）
 
-- 数据库：SQLite（用户截图版本 3.51；Node 24 内置版本冲突见技术架构）。
+- 数据库：SQLite（用户截图版本 3.51；Node 24.22.3 内置 SQLite 3.54.1，建议优先安全补丁，精确版本冲突待确认）。
 - 数据访问：Node 内置 `node:sqlite`。
 - 不使用 ORM、`better-sqlite3` 或其他原生扩展。
 - 本文件是设计，不包含可执行 DDL/migration。
@@ -254,6 +254,8 @@ output_id、reviewer_id、decision（approved/rejected）、reason、checklist_j
 - 备份包含 DB 和文件存储的同一时间点一致性说明。
 
 ## 9. 待确认
+
+- 是否接受 Node 24.22.3 + SQLite 3.54.1 作为运行时，保留 SQLite 3.51 作为原始设计基线。SQLite 3.51.3 低于 CVE-2026-11824 修复版本 3.53.2，不建议锁定旧版。
 
 - Node 24 内置 SQLite 精确版本冲突。
 - FBS/rFBS/FBO 库存口径。

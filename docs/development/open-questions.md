@@ -22,7 +22,7 @@
 | P-016 | 用户决策 | 定时同步周期 | 建议可配置；频率按接口限流和运营需求确认 | 中 |
 | P-017 | 技术选型 | 队列/Worker | 建议 SQLite 持久任务表 + worker_threads，无 Redis | 中 |
 | P-018 | 技术选型 | 图片文件存储 | 建议首期单机私有目录 + Storage abstraction | 中 |
-| P-019 | 技术冲突 | Node 24 与 SQLite 3.51 精确版本不一致 | Node 24.22.3 内置 SQLite 3.54.1；建议优先安全补丁，接受内置版本更新，用户确认 | 高 |
+| P-019 | 技术冲突/安全 | Node 24 与 SQLite 3.51 精确版本不一致 | Node 24.22.3 内置 SQLite 3.54.1；SQLite 官方列出 CVE-2026-11824/11822，修复版本 3.53.2。建议优先安全补丁，接受 3.54.1，用户确认 | 高 |
 | P-020 | 技术选型 | SQLite schema migration | 建议 schema_migrations + 版本化 SQL 文件；当前只设计不写 DDL | 中 |
 | P-021 | 技术选型 | 部署 OS/反向代理/进程管理 | 建议 Linux + Nginx/Caddy + systemd；待确认 | 中 |
 | P-022 | 技术选型 | 是否需要 Redis/外部缓存 | 首期不引入，SQLite 为唯一真值 | 低 |

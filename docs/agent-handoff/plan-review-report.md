@@ -69,5 +69,5 @@
 ## 8. 追加 API/运行时核验（2026-11-27）
 
 - Ozon 官方 2026-09-24 公告：`/v3/product/list` 和 `/v5/product/info/prices` 的 `total` 将于 2026-12-07 废弃，改用 `total_items`。方案已纳入兼容要求。
-- Node 24.22.3 是 2026-11-11 安全发布，内置 SQLite 3.54.1；Node v24.15.0 头文件显示 SQLite 3.51.3。当前建议优先安全补丁，版本冲突待用户确认。
-- Node v24 文档说明 DatabaseSync API 同步执行，需 DB Worker 隔离。
+- Node 24.22.3 是 2026-11-11 安全发布，内置 SQLite 3.54.1；Node v24.15.0 头文件显示 SQLite 3.51.3。SQLite 官方列出 CVE-2026-11824/11822，修复版本 3.53.2。建议优先安全补丁，版本冲突待用户确认。
+- Node v24 文档说明 node:sqlite 当前为 Stability 1.2 Release candidate；DatabaseSync API 同步执行，需 DB Worker 隔离。
