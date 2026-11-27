@@ -38,18 +38,17 @@
 - 图片回传：通过 Ozon Seller API 更新商品图片。
 - 数据管理：商品信息落库；同步时普通字段覆盖更新；指定价格字段保留历史。
 
-## 已确认核心技术栈
+## 已确认核心技术栈（最新版本）
 
 | 层级 | 选型 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JavaScript |
-| 后端 | Python + FastAPI |
-| ORM | SQLAlchemy 2.x |
-| 数据库 | PostgreSQL 17（参考截图实际生产版本 17.11） |
-| 应用服务器 | Uvicorn |
-| 生产环境 | Debian 13 + Nginx |
+| 前端 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5 |
+| 前端资源 | UMD 文件放在 `public/vendor/`，不打包，可离线运行 |
+| 后端 | Node.js 24 + 原生 `http`，自写路由，不使用后端框架 |
+| 数据库 | SQLite 3.51 |
+| 数据库访问 | Node.js 内置 `node:sqlite`，零原生依赖，不使用 `better-sqlite3` |
 
-参考截图显示数据库结构版本 69；其含义尚待数据库设计阶段确认。任务队列、Worker、文件存储、缓存、迁移工具和进程管理等仍待确定。详见[总体技术架构](docs/architecture/technical-architecture.md)。
+本选型替代此前记录的 Python/FastAPI、PostgreSQL、SQLAlchemy、Uvicorn 和 Debian/Nginx 方案；旧方案不再作为当前项目基线。任务队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产环境、进程管理和备份仍待确定。Node.js 24 具体版本及内置 SQLite 引擎版本需在开发环境验收时核对。详见[总体技术架构](docs/architecture/technical-architecture.md)。
 
 ## 当前已确认的产品决策
 
@@ -139,5 +138,5 @@
 1. 确认待定的图片审核规则、图片结果管理规则及店铺接入方式的具体含义。
 2. 确认太极 API 的文生图/参考图编辑能力、模型 ID、请求字段和返回结构。
 3. 核验 Ozon 商品信息、库存、内容评级、图片回传接口的真实响应。
-4. 完成 PostgreSQL 17 数据库物理模型，并确定迁移工具、队列/Worker、文件存储等剩余架构组件。
+4. 完成 SQLite 3.51 数据库物理模型，并确定 schema migration、队列/Worker、文件存储等剩余架构组件。
 5. 按本项目架构独立实现图像工作台，并与 Ozon 商品工作流集成。

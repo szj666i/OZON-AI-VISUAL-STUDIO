@@ -1,5 +1,9 @@
 # 图像工作台与图像 API 集成方案
 
+## 当前技术实现基线
+
+图像工作台作为本项目内部模块，按当前正式技术栈设计：前端 Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD vendor 文件位于 `public/vendor/`，不打包）；后端 Node.js 24 + 原生 `http`，使用自写路由；数据持久化使用 SQLite 3.51，通过 Node 内置 `node:sqlite` 访问，不使用 ORM、`better-sqlite3` 或其他原生数据库扩展。队列/Worker 和文件存储仍待确定。
+
 ## 1. 集成原则
 
 图像工作台作为 Ozon 智图工坊的内部模块实现。用户提供的太极 PHP 生图工作台仅用于参考功能逻辑，**不迁移、不复制、不依赖其源码**。

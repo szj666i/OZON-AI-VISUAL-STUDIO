@@ -13,8 +13,8 @@
 - [ ] 端到端业务流程及状态机。
 - [ ] Ozon API 逐接口请求/响应契约和字段映射核验。
 - [ ] 太极文生图与参考图编辑 API 契约核验。
-- [x] 核心技术栈已确认：原生 HTML/CSS/JavaScript、Python + FastAPI、SQLAlchemy 2.x、PostgreSQL 17、Uvicorn、Debian 13 + Nginx。
-- [ ] 补齐队列/Worker、文件存储、缓存、数据库迁移工具、认证权限、进程管理、监控和备份方案。
+- [x] 核心技术栈已确认：Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor、不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3）。
+- [ ] 补齐队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产操作系统/反向代理、进程管理、监控和备份方案；核验 Node 24 内置 SQLite 版本。
 - [ ] 数据库物理模型：字段类型、主外键、约束、索引和迁移策略（仅设计，不编写迁移代码）。
 - [ ] 文件存储、队列、Worker 和并发/限流方案。
 - [ ] 用户角色、店铺隔离、密钥加密和审计安全方案。
@@ -122,8 +122,8 @@
 - [ ] 上传失败重试。
 
 ## G. 工程与部署
-- [x] 核心技术栈和生产环境基线已由用户确认。
-- [ ] 队列/Worker、文件存储、缓存、迁移工具、认证权限、进程管理、监控和备份方案。
+- [x] 核心前端、后端和数据库技术栈已由用户确认。
+- [ ] 队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产操作系统/反向代理、进程管理、监控和备份方案。
 - [ ] 环境变量和密钥管理。
 - [ ] Worker 部署与进程守护。
 - [ ] 日志脱敏和审计。
