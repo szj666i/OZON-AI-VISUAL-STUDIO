@@ -25,6 +25,7 @@
 | D-019 | 方案先行与开发授权 | 当前聊天阶段只完成全套方案；后续由 Agent 编写代码。未得到用户明确批准前，任何助手或 Agent 不得创建工程、编写/修改应用代码或启动开发 | 已确认 |
 | D-020 | 前一版技术栈 | 原生 HTML/CSS/JavaScript + Python/FastAPI + SQLAlchemy + PostgreSQL 17 + Uvicorn + Debian 13/Nginx；该选型曾按前一张截图确认，现已被 D-021 替代 | 已被替代 |
 | D-021 | 最新核心技术栈 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor，不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3） | 已确认 |
+| D-022 | Agent 方案完善授权 | 用户选择 A，授权 Agent 完善七项完整方案和 GitHub 文档；仅限 Plan-only，不允许创建工程、编写业务代码/脚本/迁移或调用生产 API；代码开发仍须用户另行明确授权 | 已确认 |
 
 ## 强制阶段规则
 
@@ -44,7 +45,6 @@
 | P-009 | 创建日期 | 商品列表要求展示 | 接口字段名与时区格式 |
 | P-010 | 价格写回 | 有价格更新 API 文档 | 首期是否允许系统修改 Ozon 价格 |
 | P-011 | 完整聊天原文 | 当前上下文存在 Skipped messages | 用户如需逐字无缺失归档，需提供 ChatGPT 完整导出或缺失消息原文 |
-| P-012 | 数据库结构版本 69 | 参考截图显示数据库结构版本 69 | 确认它是现有系统迁移修订号、应用内部 Schema 版本，还是仅供展示的当前状态；不预设新项目从 69 开始 |
 | P-013 | 剩余技术架构组件 | 核心技术栈已按 D-021 确认 | 确定任务队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产操作系统/反向代理、进程管理、监控和备份方案；核验 Node 24 内置 SQLite 版本 |
 
 ## 价格字段映射

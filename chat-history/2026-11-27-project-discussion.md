@@ -190,3 +190,18 @@
 仍需继续讨论：队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产环境、反向代理、Node 进程管理、监控、备份恢复，以及 Node.js 24 对应的内置 SQLite 引擎版本核验。
 
 本次为方案和文档修订，没有开始源码开发，也没有启动 Agent。
+
+
+## 17. 用户授权 Agent 完善全部方案（Plan-only，2026-11-27）
+
+用户明确选择：
+
+~~~text
+选择 A：先让 Agent 完善全部方案，不写业务代码。
+~~~
+
+据此，当前阶段从一般方案讨论推进到 **Agent 方案完善阶段（Plan-only）**。授权范围仅包括审查 GitHub 知识库、补齐 PRD、技术架构、数据库、Ozon API、太极图像 API、业务流程、测试验收七项方案，建立开放问题清单和后续开发任务计划，并提交文档 Draft PR 供用户审核。
+
+本次授权不包括：创建工程、编写/修改应用源码、脚本、SQL DDL/migration、API Client、Worker、安装依赖、运行服务、初始化数据库、调用真实 Ozon/太极 API 或合并 PR。
+
+代码开发仍须在七项方案完成、用户审阅并另行明确授权后才能开始。Agent 任务书位于 `docs/agent-handoff/plan-only-agent-brief.md`，决策编号 D-022。

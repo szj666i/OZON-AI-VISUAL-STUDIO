@@ -159,17 +159,17 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 
 ## 10. 当前阶段与开发授权门槛
 
-当前唯一工作阶段是**完整方案设计阶段**。目前不进入应用源码开发，也不初始化工程。后续代码由 Agent 按最终方案执行，但必须先获得用户明确批准。
+当前阶段是**Agent 方案完善阶段（Plan-only）**。用户已明确选择 A，授权 Agent 审查并补齐全部方案文档；这不是代码开发授权。Agent 只可开展方案设计、API 文档核验、数据模型/流程/测试/部署文档完善，不得创建工程或编写任何应用实现代码。
 
 在用户明确批准之前：
 - 只允许讨论、研究、核验、设计和更新项目文档。
 - 不得创建应用工程或源码目录，不得编写/修改业务代码、脚本、数据库迁移、API 客户端或 Worker。
-- 不得擅自启动或指派 Agent 开发。
+- 用户已授权 Agent 执行 Plan-only 方案完善任务；不得将此授权扩展为代码开发。
 - “继续讨论”“完善方案”“拆分任务”等表述不构成代码开发授权。
 
 完整方案至少应覆盖：产品需求与页面交互、业务流程与状态机、Ozon API 契约与实测计划、太极图像 API 契约与实测计划、技术栈与总体架构、数据库物理设计、文件/队列方案、安全权限、异常与重试、测试验收、部署运维、风险和分阶段开发计划。
 
-只有用户明确确认方案并授权进入代码开发后，才可按任务清单启动 Agent。具体进度以 docs/development/roadmap.md 和 docs/development/task-list.md 为准。
+只有七项完整方案完成、用户审阅并明确确认方案，且另行明确授权代码开发后，才可启动代码开发 Agent。当前 Agent 任务书见 docs/agent-handoff/plan-only-agent-brief.md；具体进度以 docs/development/roadmap.md 和 docs/development/task-list.md 为准。
 
 ## 11. 主要文档导航
 
@@ -186,6 +186,7 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 开发清单：docs/development/task-list.md
 - 聊天归档：chat-history/README.md
 - 知识库维护规则：docs/knowledge-base-maintenance.md
+- Agent 方案完善任务书：docs/agent-handoff/plan-only-agent-brief.md
 
 ## 12. 聊天记录完整性说明
 
