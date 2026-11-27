@@ -6,6 +6,12 @@
 
 > **当前状态：ChatGPT 直接执行 Plan-only 全套方案完善。** 用户已明确要求由当前助手代替外部 Agent 完成方案；本阶段只修改方案文档，不写业务代码、不初始化工程、不运行服务。最终代码仍由 Agent 在用户另行授权后开发。
 
+## 当前方案审核
+
+- [Draft PR #2：Ozon 智图工坊完整方案 v1.0（Plan-only）](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/2)
+- [开放问题登记册](docs/development/open-questions.md)
+- [方案阶段自查报告](docs/agent-handoff/plan-review-report.md)
+
 ## 项目知识库与跨聊天接续
 
 **本 GitHub 仓库是 Ozon 智图工坊的唯一项目知识库。** 任何新聊天或 AI 开发助手都必须先读取：

@@ -163,17 +163,17 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 
 ## 10. 当前阶段与开发授权门槛
 
-当前阶段是**Agent 方案完善阶段（Plan-only）**。用户已明确选择 A，授权 Agent 审查并补齐全部方案文档；这不是代码开发授权。Agent 只可开展方案设计、API 文档核验、数据模型/流程/测试/部署文档完善，不得创建工程或编写任何应用实现代码。
+当前阶段是**ChatGPT 直接执行方案完善（Plan-only）**。用户已明确要求由当前 ChatGPT 会话代替外部 Agent 完成全套方案；当前不指派外部 Agent，也不开始代码开发。
 
 在用户明确批准之前：
-- 只允许讨论、研究、核验、设计和更新项目文档。
-- 不得创建应用工程或源码目录，不得编写/修改业务代码、脚本、数据库迁移、API 客户端或 Worker。
-- 用户已授权 Agent 执行 Plan-only 方案完善任务；不得将此授权扩展为代码开发。
-- “继续讨论”“完善方案”“拆分任务”等表述不构成代码开发授权。
+- 只允许研究、核验、设计和更新方案文档。
+- 不得创建应用工程或源码目录，不得编写/修改业务代码、脚本、SQL DDL/migration、API Client 或 Worker。
+- 不得安装依赖、初始化数据库、运行服务或调用真实 Ozon/太极 API。
+- “继续讨论”“完善方案”“拆分任务”或创建 Draft PR 均不构成代码开发授权。
 
-完整方案至少应覆盖：产品需求与页面交互、业务流程与状态机、Ozon API 契约与实测计划、太极图像 API 契约与实测计划、技术栈与总体架构、数据库物理设计、文件/队列方案、安全权限、异常与重试、测试验收、部署运维、风险和分阶段开发计划。
+完整方案至少覆盖 PRD、页面规格、业务流程、Ozon/太极 API 契约、技术架构、数据库物理设计、文件/队列、安全权限、异常与重试、测试验收、部署运维和分阶段 Agent 开发计划。
 
-只有七项完整方案完成、用户审阅并明确确认方案，且另行明确授权代码开发后，才可启动代码开发 Agent。当前 Agent 任务书见 docs/agent-handoff/plan-only-agent-brief.md；具体进度以 docs/development/roadmap.md 和 docs/development/task-list.md 为准。
+首版方案在 `docs/assistant-plan-completion` 分支，Draft PR #2：https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/2。只有用户审阅并明确确认完整方案，且另行授权代码开发后，才可启动代码开发 Agent。进度见 docs/development/roadmap.md 和 docs/development/task-list.md。
 
 ## 11. 主要文档导航
 
@@ -198,7 +198,8 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 开放问题：docs/development/open-questions.md
 - 开发实施计划：docs/development/implementation-plan.md
 - 方案自查报告：docs/agent-handoff/plan-review-report.md
-- GitHub Agent 方案完善任务：[#1 完成七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
+- GitHub 方案跟踪 Issue：[#1 Plan-only 方案跟踪](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
+- 首版方案 Draft PR：[PR #2](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/2)
 
 ## 12. 聊天记录完整性说明
 

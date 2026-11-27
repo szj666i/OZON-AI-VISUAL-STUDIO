@@ -56,3 +56,12 @@
 ## 6. 下一步
 
 用户审核首版方案，集中确认高优先级开放问题；补充太极 API 正式文档后，完成太极接口契约；核验 Ozon 图片 V2 当前官方 Schema 和测试商品策略。所有确认后再冻结开发基线。用户另行授权后才开始代码开发。
+
+
+## 7. GitHub 交付记录
+
+- 方案分支：`docs/assistant-plan-completion`
+- Draft PR #2：[Ozon 智图工坊完整方案 v1.0（Plan-only）](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/2)
+- 跟踪 Issue #1：[由 ChatGPT 完成七项方案（不指派外部 Agent）](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
+- 当前分支 HEAD：`0ba57e418ed4f336019d78b7d4fc45d66cab7676`
+- PR 状态：Open / Draft，未合并。
