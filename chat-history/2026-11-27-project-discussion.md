@@ -208,3 +208,25 @@
 
 
 GitHub 已建立 Agent 方案完善任务 [Issue #1](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。该 Issue 仅作为 Plan-only 任务入口，未自动指派或启动外部 Agent。
+
+
+## 18. 用户要求由 ChatGPT 代替外部 Agent 完成方案（2026-11-27）
+
+用户明确表示：“你代替 Agent 完成方案不可以吗”，随后确认“可以现在开始吧”。因此当前方案执行方改为本 ChatGPT 会话，不再指派外部 Agent；工作范围仍严格限制为 Plan-only 文档、API 研究和方案整理，不包括任何应用源码或 SQL DDL/migration。
+
+本轮首版方案文档已在独立分支 `docs/assistant-plan-completion` 建立，覆盖：
+- PRD 与页面规格。
+- 技术架构、数据库物理模型、队列/Worker、文件存储、安全、部署运维。
+- Ozon API 对接与 2026-11-27 核验记录。
+- 太极 API 适配方案（正式契约资料缺失，待用户补充）。
+- 端到端业务流程与状态机。
+- 测试计划、验收标准、开放问题、后续 Agent 开发实施计划和自查报告。
+
+本轮关键发现：
+1. Ozon 图片回传应优先核验 V2，SDK 对 2026-10-06 官方 Swagger 的捕获记录显示 V2 按商品替换完整图片集并返回异步 task_id；必须先构建完整目标图片集并回读核验。
+2. FBS/rFBS 卖家仓库存旧 V1 已在 2026-04-07 停用，应使用 V2。
+3. 内容评级 API 返回 0–100 分和分组；不自造“基础/高”等等级。
+4. Node 24.22.3 LTS 内置 SQLite 3.54.1，与截图中的 SQLite 3.51 精确版本不一致；需用户确认是否接受当前安全补丁下的内置版本。
+5. 当前可检索 Library 未找到太极正式 API 文档/脱敏调用样例，无法完成具体 endpoint/model/request/response 契约，需用户补充。
+
+本轮只更新 Markdown 方案文档，没有创建工程、编写业务代码、编写 SQL DDL、安装依赖、运行服务或调用真实 Ozon/太极 API。

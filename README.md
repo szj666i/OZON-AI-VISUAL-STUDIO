@@ -4,7 +4,7 @@
 
 面向 Ozon 跨境电商运营的商品数据管理与 AI 商品视觉生产平台。系统以 Ozon Seller API 为商品数据来源，以太极图像生成 API 为图片生成能力，完成商品同步、图片创作、审核、结果管理和图片回传。
 
-> **当前状态：完整方案设计阶段（仅文档工作）。** 当前聊天先把全套方案确定下来，后续才由 Agent 编写代码。没有用户明确确认并授权，不得初始化工程、编写或修改任何应用源码，也不得擅自启动 Agent。
+> **当前状态：ChatGPT 直接执行 Plan-only 全套方案完善。** 用户已明确要求由当前助手代替外部 Agent 完成方案；本阶段只修改方案文档，不写业务代码、不初始化工程、不运行服务。最终代码仍由 Agent 在用户另行授权后开发。
 
 ## 项目知识库与跨聊天接续
 
@@ -48,7 +48,7 @@
 | 数据库 | SQLite 3.51 |
 | 数据库访问 | Node.js 内置 `node:sqlite`，零原生依赖，不使用 `better-sqlite3` |
 
-本选型替代此前记录的 Python/FastAPI、PostgreSQL、SQLAlchemy、Uvicorn 和 Debian/Nginx 方案；旧方案不再作为当前项目基线。任务队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产环境、进程管理和备份仍待确定。Node.js 24 具体版本及内置 SQLite 引擎版本需在开发环境验收时核对。详见[总体技术架构](docs/architecture/technical-architecture.md)。
+本选型替代此前记录的 Python/FastAPI、PostgreSQL、SQLAlchemy、Uvicorn 和 Debian/Nginx 方案。当前推荐 SQLite 持久化任务队列 + worker_threads、私有本地文件存储、首期不引入 Redis；部署建议 Linux + Nginx/Caddy + systemd，均待用户审核。**版本冲突：Node 24.22.3 LTS 内置 SQLite 3.54.1，不是 3.51；需用户决定是否接受较新的内置 SQLite 版本。**详见[总体技术架构](docs/architecture/technical-architecture.md)。
 
 ## 当前已确认的产品决策
 
@@ -83,6 +83,19 @@
 - docs/reference/：用户提供的 Ozon API 文档、界面参考说明。
 
 ## 文档入口
+
+- [页面信息架构与交互规格](docs/product/ui-page-specification.md)
+- [业务流程与状态机](docs/architecture/business-workflows.md)
+- [队列与 Worker 方案](docs/architecture/queue-worker.md)
+- [文件存储方案](docs/architecture/file-storage.md)
+- [安全与权限方案](docs/architecture/security.md)
+- [部署与运维方案](docs/architecture/deployment-operations.md)
+- [Ozon API 核验记录（2026-11-27）](docs/reference/Ozon_API_核验记录_2026-11-27.md)
+- [测试计划](docs/testing/test-plan.md)
+- [功能验收标准](docs/testing/acceptance-criteria.md)
+- [开放问题登记册](docs/development/open-questions.md)
+- [后续 Agent 开发实施计划](docs/development/implementation-plan.md)
+- [方案阶段自查报告](docs/agent-handoff/plan-review-report.md)
 
 - [项目主上下文](PROJECT_CONTEXT.md)
 - [AI/开发助手规则](AGENTS.md)
@@ -121,9 +134,9 @@
 
 ## 开发阶段与授权门槛
 
-当前只进行方案设计和文档完善。方案必须覆盖 PRD、业务流程、Ozon/太极 API 契约、技术架构、数据库物理设计、安全、异常处理、测试验收、部署运维和 Agent 开发任务拆分。
+当前由 ChatGPT 直接完成方案文档和 API 研究。太极正式 API 契约、库存口径、图片回传细节和 Node/SQLite 版本冲突仍需补齐/确认。
 
-**未经用户明确批准，不得编写代码或启动 Agent 开发。** 用户明确确认方案并授权进入开发后，才按任务清单开展实现。
+**未经用户明确批准，不得编写代码。** 当前不启动外部 Agent；只有用户确认完整方案并另行授权后，才将代码开发交给 Agent。
 
 ## 开发约定
 
@@ -135,8 +148,8 @@
 
 ## 当前下一步
 
-1. 确认待定的图片审核规则、图片结果管理规则及店铺接入方式的具体含义。
-2. 确认太极 API 的文生图/参考图编辑能力、模型 ID、请求字段和返回结构。
-3. 核验 Ozon 商品信息、库存、内容评级、图片回传接口的真实响应。
-4. 完成 SQLite 3.51 数据库物理模型，并确定 schema migration、队列/Worker、文件存储等剩余架构组件。
-5. 按本项目架构独立实现图像工作台，并与 Ozon 商品工作流集成。
+1. 用户审核首版方案并确认高优先级开放问题。
+2. 补充太极 API 正式文档/脱敏请求响应，完成图像接口契约。
+3. 核验 Ozon 图片 V2 完整 Schema、360 图处理和测试商品。
+4. 确认 Node 24 与 SQLite 内置版本冲突的处理方式。
+5. 完成方案定稿后，等待用户另行授权代码开发。

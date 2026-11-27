@@ -4,7 +4,7 @@
 
 - GitHub：szj666i/OZON-AI-VISUAL-STUDIO
 - 项目：Ozon 智图工坊 / Ozon AI Visual Studio
-- 当前阶段：完整方案设计阶段（仅允许方案与文档工作；未获用户明确授权不得编写代码）
+- 当前阶段：ChatGPT 直接执行 Plan-only 方案完善（仅方案文档和 API 研究；未获用户另行授权不得编写代码）
 - 主分支：main
 
 ## 1. 知识库权威规则
@@ -70,6 +70,8 @@
 | D-019 | 方案先行与开发授权 | 当前聊天阶段只完成全套方案；后续由 Agent 编写代码。未得到用户明确批准前不得创建工程、编写/修改应用代码或启动开发 | 已确认 |
 | D-020 | 前一版技术栈 | 原生 HTML/CSS/JavaScript + Python/FastAPI + SQLAlchemy + PostgreSQL 17 + Uvicorn + Debian 13/Nginx；已被 D-021 替代，不再作为当前选型 | 已被替代 |
 | D-021 | 最新核心技术栈 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor，不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3） | 已确认 |
+| D-022 | Agent 方案完善授权 | 用户选择 A，允许完善七项方案；只限 Plan-only，不允许编写代码 | 已确认 |
+| D-023 | 方案执行方 | 用户明确要求当前 ChatGPT 代替外部 Agent 完成方案；不指派外部 Agent，继续只做文档和研究；代码仍由后续 Agent 在另行授权后开发 | 已确认 |
 
 ## 5. 核心技术栈与数据库基线（以最新截图为准）
 
@@ -83,7 +85,7 @@
 
 此前截图中的 PostgreSQL 17.11、SQLAlchemy、FastAPI、Uvicorn、Debian 13 + Nginx 选型已被用户后续提供的技术架构截图替代，不再作为当前项目技术基线。此前截图的数据库结构版本 69 也不再作为本项目要求。
 
-仍待确定：队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产操作系统/反向代理、进程管理、监控和备份。Node.js 24 具体版本及其内置 SQLite 引擎版本需在环境验收时核对。
+推荐方案：SQLite 持久任务表 + worker_threads；单机私有文件存储；首期不引入 Redis；本地 SQLite 单写通道；Linux + Nginx/Caddy + systemd（待用户确认）。重要版本冲突：Node 24.22.3 LTS 内置 SQLite 3.54.1，Node v24.15.0 源码为 SQLite 3.51.3；需用户确认是否接受当前安全补丁对应的 SQLite 3.54.1。
 
 ## 6. 商品字段与价格映射
 
@@ -143,6 +145,8 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 
 ## 9. 当前待确认事项
 
+完整问题清单见 [docs/development/open-questions.md](docs/development/open-questions.md)。高优先级包括：太极 API 正式文档、库存口径、回传合并策略、图片 V2 360 图支持、Node/SQLite 版本冲突和 B/C 原选项含义。
+
 1. 用户对“回传前是否必须人工审核”选择 B，但当前可见记录没有 B 对应的完整选项说明。
 2. 用户对“图片输出结果如何管理”选择 C，但当前可见记录没有 C 对应的完整选项说明。
 3. 用户对“Ozon 店铺接入方式”选择 C；已知当前一个店铺、未来可能多个，但 C 的原始定义不可见。
@@ -187,6 +191,13 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 聊天归档：chat-history/README.md
 - 知识库维护规则：docs/knowledge-base-maintenance.md
 - Agent 方案完善任务书：docs/agent-handoff/plan-only-agent-brief.md
+- 页面交互规格：docs/product/ui-page-specification.md
+- 业务流程：docs/architecture/business-workflows.md
+- Ozon API 核验：docs/reference/Ozon_API_核验记录_2026-11-27.md
+- 测试验收：docs/testing/test-plan.md、docs/testing/acceptance-criteria.md
+- 开放问题：docs/development/open-questions.md
+- 开发实施计划：docs/development/implementation-plan.md
+- 方案自查报告：docs/agent-handoff/plan-review-report.md
 - GitHub Agent 方案完善任务：[#1 完成七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
 
 ## 12. 聊天记录完整性说明

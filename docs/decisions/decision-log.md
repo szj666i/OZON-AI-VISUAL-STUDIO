@@ -59,3 +59,16 @@
 ## 知识库维护规则
 
 产品需求变化更新 PRD；技术方案变化更新 architecture；数据库变化更新数据库设计；新功能开发更新 task-list；已确认决策更新本文件；每次重大讨论更新 chat-history；代码开发使用 Git commit；阶段性功能交付使用 Git 分支 + Pull Request。详细流程见 docs/knowledge-base-maintenance.md。
+
+
+| D-023 | 方案执行方 | 用户要求由当前 ChatGPT 代替外部 Agent 完成全套方案；不指派外部 Agent；本阶段只做方案文档和 API 研究，代码仍需另行授权 | 已确认 |
+
+## 最新方案状态（2026-11-27）
+
+- PRD、页面规格、技术架构、数据库、业务流程、测试计划和验收标准已形成首版文档。
+- Ozon API：已核验主要接口路径和部分 Schema；无真实店铺调用；图片 V2 完整 Schema/360 图处理待核。
+- 太极 API：正式 API 文档/脱敏样例缺失，具体请求/响应契约阻塞。
+- 技术风险：Node 24.22.3 内置 SQLite 3.54.1 与用户截图中的 SQLite 3.51 精确版本不一致，待用户确认。
+- 推荐队列、文件存储、安全和部署方案已写入 architecture，仍属于待确认建议。
+
+详细问题见 `docs/development/open-questions.md`。

@@ -16,7 +16,7 @@
 
 ## 当前阶段约束\n\n用户已明确：当前聊天阶段先完整确定全套方案；后续再使用 Agent 编写代码。未经用户明确确认方案并明确授权进入代码开发，不得创建工程、编写/修改应用代码或擅自启动 Agent。该规则必须同步到 AGENTS.md、PROJECT_CONTEXT.md、decision-log、roadmap 和 task-list。\n\n## 当前阶段授权（2026-11-27）
 
-用户已明确选择 A：授权 Agent 完善七项完整方案（Plan-only），不写业务代码。任务书：`docs/agent-handoff/plan-only-agent-brief.md`。代码开发仍需用户另行明确授权。
+用户明确要求由当前 ChatGPT 代替外部 Agent 完成全部方案（Plan-only），不写业务代码。方案分支：`docs/assistant-plan-completion`。外部 Agent 暂不指派；代码开发仍需用户另行明确授权。
 
 ## 后续归档规则
 
@@ -25,3 +25,6 @@
 3. 需求、架构、数据库、决策和任务变化必须同步到正式文档，不得只写聊天纪要。
 4. 每次同步后更新 PROJECT_CONTEXT.md 和相关索引，并提交 Git。
 5. 维护细则见 docs/knowledge-base-maintenance.md。
+
+
+首版方案交付文档见 `docs/agent-handoff/plan-review-report.md`，开放问题见 `docs/development/open-questions.md`。

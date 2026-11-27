@@ -2,7 +2,7 @@
 
 ## 当前阶段与授权门槛（强制）
 
-当前处于**Agent 方案完善阶段（Plan-only）**。用户已明确授权 Agent 完善全部方案文档；本阶段只允许需求审查、API 文档核验、技术/数据库/流程/安全/测试/部署设计和文档更新。
+当前处于**ChatGPT 直接完善方案阶段（Plan-only）**。用户明确要求由当前助手代替外部 Agent 完成全部方案；只允许需求审查、API 文档核验、技术/数据库/流程/安全/测试/部署设计和文档更新。
 
 **当前 Plan-only 授权不包含代码开发：不得创建工程、编写或修改应用源码/脚本/迁移/Worker/API Client，不得安装依赖、运行服务或调用真实 API。** 任务清单中的实现任务仅用于未来规划，不代表已获得开发授权。代码开发须等用户审核完整方案后另行明确授权。
 
@@ -139,21 +139,35 @@
 - [ ] 对尚未取得原文的历史 Skipped messages 补充原始导出。状态：待用户提供。
 
 
-## A1. Agent 方案完善（Plan-only，当前授权）
+## A1. Plan-only 方案完善状态（当前授权）
 
-执行说明：按 `docs/agent-handoff/plan-only-agent-brief.md` 工作；只允许方案和 Markdown 文档，不允许任何应用源码、脚本、SQL DDL/migration 或运行服务。
+执行说明：由当前 ChatGPT 执行；只允许方案和 Markdown 文档，不允许任何应用源码、脚本、SQL DDL/migration 或运行服务。
 
-- [ ] 1. PRD 完整版：页面清单、字段、交互、角色权限、业务规则、异常状态。
-- [ ] 2. 技术架构：模块边界、队列/Worker、文件存储、缓存、认证、安全、部署和运维。
-- [ ] 3. 数据库设计：SQLite 3.51 物理模型、字段类型、约束、索引、金额精度、事务、迁移、备份。
-- [ ] 4. Ozon API 对接：逐接口请求/响应契约、字段映射、分页、限流、权限、错误处理和实测计划。
-- [ ] 5. 太极图像 API 对接：文生图/参考图编辑契约、模型、参数、请求/响应、限制和错误处理；资料缺失须列出。
-- [ ] 6. 业务流程：同步、生图、审核、回传、核验、历史和异常状态机。
-- [ ] 7. 测试验收：每个功能的测试方法、前置条件、预期结果和通过标准。
-- [ ] 建立开放问题登记册，区分用户决策、API 证据缺失和技术验证事项。
-- [ ] 制定后续 Agent 开发任务依赖、阶段顺序和交付计划（只写计划，不执行）。
+- [x] 1. PRD 首版：页面清单、字段、交互、角色权限、业务规则、异常状态（待用户审核）。
+- [x] 2. 技术架构首版：模块边界、队列/Worker、文件存储、缓存、安全、部署和运维；技术建议待确认。
+- [x] 3. 数据库物理模型首版：字段、约束、索引、金额精度、事务、迁移、备份；未写 DDL。
+- [ ] 4. Ozon API 对接：主要路径和部分 Schema 已核验；图片 V2/360 图和真实店铺实测仍待完成。
+- [ ] 5. 太极图像 API 对接：架构完成；正式 API 文档/脱敏样例缺失，等待用户补充。
+- [x] 6. 业务流程与状态机首版：同步、生图、审核、回传、核验、历史和异常。
+- [x] 7. 测试计划与验收标准首版；真实环境验证待授权。
+- [x] 建立开放问题登记册：docs/development/open-questions.md。
+- [x] 制定后续 Agent 开发任务依赖、阶段顺序和交付计划（只写计划，不执行）。
 - [ ] 跨文档一致性检查，清理已被最新技术栈替代的旧记录。
 - [ ] 提交方案 Draft PR 和最终审查报告，等待用户审核；不得合并。
 
 
 GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。
+
+
+方案文档导航：
+- PRD：docs/product/requirements.md
+- 页面规格：docs/product/ui-page-specification.md
+- 技术架构：docs/architecture/technical-architecture.md
+- 数据库：docs/architecture/database-design.md
+- Ozon API：docs/architecture/ozon-api-integration.md
+- 太极 API：docs/architecture/image-generation-integration.md
+- 流程：docs/architecture/business-workflows.md
+- 测试：docs/testing/test-plan.md、docs/testing/acceptance-criteria.md
+- 开放问题：docs/development/open-questions.md
+- 开发计划：docs/development/implementation-plan.md
+- 自查报告：docs/agent-handoff/plan-review-report.md
