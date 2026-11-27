@@ -1,0 +1,58 @@
+# 方案阶段自查报告（首版）
+
+- 日期：2026-11-27
+- 执行方：当前 ChatGPT 会话（用户明确要求由助手代替外部 Agent 完成方案）。
+- 阶段：Plan-only。
+- 代码开发：未授权、未执行。
+
+## 1. 交付状态
+
+| 交付项 | 文档 | 当前状态 |
+|---|---|---|
+| 1. PRD 完整版 | docs/product/requirements.md | 首版完成，待用户确认 B/C 原始选项和运营规则 |
+| 2. 技术架构 | docs/architecture/technical-architecture.md + 子方案 | 首版完成；Node/SQLite 版本冲突待用户决定 |
+| 3. 数据库设计 | docs/architecture/database-design.md | 逻辑和物理数据字典方案完成；未写 DDL/migration |
+| 4. Ozon API 对接 | docs/architecture/ozon-api-integration.md | 路径/部分 Schema 核验；未用真实店铺调用；图片 V2 仍需官方复核 |
+| 5. 太极 API 对接 | docs/architecture/image-generation-integration.md | 适配架构完成；正式契约缺失，阻塞具体 DTO/参数定稿 |
+| 6. 业务流程 | docs/architecture/business-workflows.md | 端到端流程和状态机首版完成 |
+| 7. 测试验收 | docs/testing/test-plan.md、acceptance-criteria.md | 首版完成；真实环境测试待授权和凭证 |
+
+## 2. 技术栈核验发现
+
+- Node 24.22.3 LTS（2026-11-11 安全发布）内置 SQLite 3.54.1。
+- Node v24.15.0 源码头文件为 SQLite 3.51.3。
+- 如果要求“Node 24 当前安全补丁”且“内置 SQLite 精确 3.51”，存在冲突。
+- 推荐优先安全补丁，接受随 Node 版本升级的内置 SQLite；用户需确认。
+- node:sqlite 的 DatabaseSync 是同步 API，建议独立 DB Worker Thread。
+
+## 3. Ozon API 核验发现
+
+- 商品列表 V3、详情 V3、属性 V4、图片读取 V2、价格 V5。
+- FBS/rFBS 卖家仓库存应使用 V2，旧 V1 于 2026-04-07 停用。
+- 图片回传应核验 V2；2026-10-06 SDK 记录基于官方 Swagger 捕获，显示全量图片集替换、异步 task_id。
+- 内容评级返回 0–100 和 groups；不要自创“基础/高”等等级。
+- 商品详情 Schema 镜像有 created_at/updated_at。
+- 真实店铺接口尚未测试。
+
+## 4. 阻塞与用户确认
+
+优先处理 P-005（太极 API 正式资料）、P-019（Node/SQLite 版本冲突）、P-004/P-015/P-028（库存和图片回传规则）、P-001/P-002/P-003（原选择题 B/C 含义）。
+
+完整列表见 docs/development/open-questions.md。
+
+## 5. 代码与执行边界核验
+
+本轮仅修改 Markdown 方案文档：
+- 没有创建应用工程。
+- 没有编写应用源码。
+- 没有编写 SQL DDL 或 migration。
+- 没有安装依赖。
+- 没有初始化数据库。
+- 没有运行服务。
+- 没有调用真实 Ozon 或太极 API。
+- 没有上传或覆盖真实商品图片。
+- 没有启动/指派外部 Agent。
+
+## 6. 下一步
+
+用户审核首版方案，集中确认高优先级开放问题；补充太极 API 正式文档后，完成太极接口契约；核验 Ozon 图片 V2 当前官方 Schema 和测试商品策略。所有确认后再冻结开发基线。用户另行授权后才开始代码开发。
