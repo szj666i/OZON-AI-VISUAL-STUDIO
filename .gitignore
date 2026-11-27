@@ -1,0 +1,20 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Runtime data and generated assets
+/storage/*
+!/storage/.gitkeep
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+/uploads/
+generated/
+*.log
+
+# Local development
+.DS_Store
+.idea/
+.vscode/
