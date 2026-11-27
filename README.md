@@ -6,6 +6,17 @@
 
 > **当前状态：需求梳理与技术方案阶段。** 本仓库已建立项目文档基线；Ozon 联动功能和完整应用源码尚未进入开发交付阶段。
 
+## 项目知识库与跨聊天接续
+
+**本 GitHub 仓库是 Ozon 智图工坊的唯一项目知识库。** 任何新聊天或 AI 开发助手都必须先读取：
+1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)：项目主上下文和当前状态。
+2. [AGENTS.md](AGENTS.md)：AI/开发助手协作规则。
+3. [决策记录](docs/decisions/decision-log.md)。
+4. [开发任务清单](docs/development/task-list.md)。
+5. [聊天记录归档](chat-history/README.md)。
+
+所有实质性的需求、技术、数据库、决策、任务和进度变化都应同步到对应文档并提交 Git。详见[知识库维护规范](docs/knowledge-base-maintenance.md)。
+
 ## 项目目标
 
 1. 通过 Ozon Seller API 同步店铺商品、图片、俄文商品卡信息、属性规格、价格、库存和内容评级。
@@ -43,22 +54,28 @@
 | 商品数据 | 商品管理页面数据必须落数据库，并提供同步 |
 | 历史字段 | 最高价格、促销限制、成本、申报价值保留变动历史 |
 | 普通字段 | 同步时覆盖更新，不额外保留历史版本 |
-| 生图话术 | 由运营人员后续单独制定，系统提供模板化管理能力 |
+| 生图话术 | 由运营人员后续单独拟定，系统提供模板化管理能力 |
+| 项目知识库 | 本仓库为唯一项目知识库；新聊天必须先读取 PROJECT_CONTEXT.md 和 AGENTS.md |
 
 部分选择题只保留了 A/B/C 选项字母，原选项说明未完整出现在当前可见记录中。相关决策在文档中标记为待确认，不擅自推断。
 
 ## 仓库目录
 
-- `chat-history/`：项目讨论记录与决策脉络。
-- `docs/product/`：项目定位、产品需求、商品管理和图像工作台需求。
-- `docs/architecture/`：总体架构、数据库设计、Ozon API 和图像 API 集成方案。
-- `docs/development/`：路线图与开发任务清单。
-- `docs/decisions/`：已确认决策与待确认事项。
-- `docs/reference/`：用户提供的 Ozon API 文档、界面参考说明。
+- PROJECT_CONTEXT.md：跨聊天项目主上下文。
+- AGENTS.md：AI/开发助手协作规则。
+- chat-history/：项目讨论记录与决策脉络。
+- docs/product/：项目定位、产品需求、商品管理和图像工作台需求。
+- docs/architecture/：总体架构、数据库设计、Ozon API 和图像 API 集成方案。
+- docs/development/：路线图与开发任务清单。
+- docs/decisions/：已确认决策与待确认事项。
+- docs/reference/：用户提供的 Ozon API 文档、界面参考说明。
 
 ## 文档入口
 
+- [项目主上下文](PROJECT_CONTEXT.md)
+- [AI/开发助手规则](AGENTS.md)
 - [文档总目录](docs/README.md)
+- [知识库维护规范](docs/knowledge-base-maintenance.md)
 - [项目概述](docs/product/project-overview.md)
 - [产品需求说明](docs/product/requirements.md)
 - [商品管理需求](docs/product/product-management.md)
@@ -72,6 +89,7 @@
 - [开发任务清单](docs/development/task-list.md)
 - [决策记录](docs/decisions/decision-log.md)
 - [聊天记录归档说明](chat-history/README.md)
+- [当前上下文可见聊天原文](chat-history/2026-11-27-visible-transcript.md)
 
 ## API 参考资料
 
@@ -84,14 +102,14 @@
 ## 安全原则
 
 - Ozon Client-Id、Api-Key、太极 API Key、APP_KEY 等密钥只能保存在服务端环境变量或加密配置中。
-- 禁止提交真实 `.env`、数据库、用户上传图片、生成图片、日志中的凭证或订单/客户隐私数据。
+- 禁止提交真实 .env、数据库、用户上传图片、生成图片、日志中的凭证或订单/客户隐私数据。
 - 图片生成和 Ozon 回传必须有任务状态、逐项结果、错误记录和可重试机制。
 - Ozon API 调用必须处理分页、限流、429、Retry-After、超时和部分失败。
 - 图片回传前的审核策略尚待确认；在策略确认前，不应默认自动覆盖线上商品图片。
 
 ## 开发约定
 
-- 所有正式需求先更新 `docs/`，再进入开发。
+- 所有正式需求先更新 docs/，再进入开发。
 - 图像工作台功能在 Ozon 智图工坊内部独立设计和编写，不导入原参考 PHP 项目的源码。
 - 每个功能按独立任务提交 Git；重要阶段使用 Pull Request 或清晰的 commit message。
 - 不把未经实测的接口字段、模型能力或业务规则写成已完成事实。
