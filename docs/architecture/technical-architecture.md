@@ -15,7 +15,7 @@
 
 ## 2. 需要用户确认的 Node/SQLite 版本冲突
 
-截至 2026-11-27，Node.js 官方发布页显示 Node 24 LTS 最新安全版为 24.22.3，且该版本将内置 SQLite 更新至 3.54.1；Node 24.15.0 源码中的 SQLite 头文件版本为 3.51.3。也就是说，“使用当前安全补丁 Node 24”与“内置 SQLite 必须精确为 3.51”不能同时满足。
+截至 2026-11-27，Node.js 官方发布页显示 Node 24 LTS 最新安全版为 24.22.3，且该版本将内置 SQLite 更新至 3.54.1；Node v24.15.0 源码头文件显示 SQLite 3.51.3。前者是 2026-11-11 安全发布，后者是 2026-04-15 发布的旧版本。也就是说，“使用当前安全补丁 Node 24”与“内置 SQLite 必须精确为 3.51”不能同时满足。
 
 推荐：
 - 优先使用受支持的 Node 24 LTS 安全补丁版本。
@@ -23,9 +23,9 @@
 - 启动/部署验收执行 SQLite 版本探测（例如查询 `sqlite_version()`），记录真实版本。
 - 如果 SQLite 3.51 是不可更改的精确要求，需要评估旧 Node 补丁版本的安全风险或自定义 Node 构建；不建议直接固定旧安全补丁。
 
-此项为 P-019，必须由用户确认。来源见 [Node 24.22.3 安全发布说明](https://nodejs.org/en/blog/release/v24.22.3/) 和 [Node v24.15.0 SQLite 头文件](https://raw.githubusercontent.com/nodejs/node/v24.15.0/deps/sqlite/sqlite3.h)。
+此项为 P-019，必须由用户确认。来源见 [Node 24.22.3 安全发布说明](https://nodejs.org/en/blog/release/v24.22.3/)、[Node v24.15.0 SQLite 头文件](https://raw.githubusercontent.com/nodejs/node/v24.15.0/deps/sqlite/sqlite3.h) 和 [Node v24 node:sqlite 文档](https://nodejs.org/docs/latest-v24.x/api/sqlite.html)。
 
-另：Node 官方文档将 `node:sqlite` 标记为 Active Development；`DatabaseSync` 为同步 API，数据库操作会阻塞执行线程。架构必须隔离同步数据库访问，且后续开发需锁定 Node 版本并做回归测试。参考 [Node.js v24 node:sqlite 文档](https://nodejs.org/docs/latest-v24.x/api/sqlite.html)。
+另：Node v24 文档将 `node:sqlite` 标记为 Stability 1.1 - Active Development；`DatabaseSync` 的所有 API 同步执行，数据库操作会阻塞调用线程。推荐 DB Worker Thread 隔离同步数据库访问。架构必须隔离同步数据库访问，且后续开发需锁定 Node 版本并做回归测试。参考 [Node.js v24 node:sqlite 文档](https://nodejs.org/docs/latest-v24.x/api/sqlite.html)。
 
 ## 3. 总体逻辑架构
 

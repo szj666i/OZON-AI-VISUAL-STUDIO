@@ -7,6 +7,10 @@
 
 ## 1. 认证与通用规则
 
+### 1.1 即将生效的分页字段变更（重要）
+
+Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`、`/v5/product/info/prices` 响应中的 `total` 字段将于 2026-12-07 起废弃，推荐改用 `total_items`。因此本系统不得依赖 `total` 作为唯一总数来源；优先读取 `total_items`，并以游标/has_next 为分页结束依据。兼容过渡期内若仅返回 total，记录兼容日志。官方公告：https://dev.ozon.ru/news/801-Otkaz-ot-polia-total-v-metodakh-Seller-API/。
+
 请求头：
 - `Client-Id`
 - `Api-Key`
