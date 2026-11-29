@@ -131,3 +131,46 @@ draft → awaiting_confirmation → queued → submitting → waiting_provider �
 ## 11. 审计要求
 
 所有同步、生成、重试、取消、审核、回传确认、回传提交、异步结果和复核动作记录 actor、store、时间、job ID、product ID 和结果。
+
+
+## 12. 关键词研究工作流
+
+1. 选择商品、类目、核心俄语词、地区和时间范围。
+2. 检查 Ozon Premium 权限；有权限时调用已核验的搜索/分析接口，无权限时提示导入 Ozon Search Queries 后台导出文件。
+3. 导入或采集 Yandex Wordstat 数据；首期使用用户有权导出的 CSV/XLSX。
+4. 保存来源、采集时间、统计周期、地区、指标和原始文件/响应引用。
+5. 统一关键词，但不合并不同来源指标；Wordstat 搜索量不作为 Ozon 转化。
+6. 依据真实证据分类，未获取显示“未获取”，不能填 0。
+7. 输出关键词研究快照，关联商品和后续内容版本。
+
+## 13. 商品事实与内容优化工作流
+
+1. 从商品图片、参数图、供应商资料、用户信息和 Ozon 商品卡收集事实。
+2. 按来源优先级生成 fact snapshot；发现冲突时暂停相关文案并要求确认。
+3. 关联关键词研究快照。
+4. 生成俄语标题、标签建议、详细描述、描述-1、描述-2。
+5. 若用户提供原始 rich content JSON，复制原文并仅替换前两个 raTextBlock 的 text.items。
+6. 运行 JSON parse 和结构 diff；除指定文本节点外的节点必须保持一致。
+7. 生成 8 张独立图片策划提示词；只允许引用已确认商品事实。
+8. 输出固定十部分报告，保存版本和审核状态。
+9. 首期只导出/复制，不自动调用 Ozon 商品内容写入接口。
+
+## 14. 价格管理工作流
+
+1. 通过 `/v5/product/info/prices` 读取当前价格。
+2. 规范化 price、old_price、min_price、net_price、declared_price 和 currency_code。
+3. 缺失字段、明确 null 和数值 0 分开处理。
+4. 每个字段值或币种变化时，在同一事务中更新 current 并 append history。
+5. UI 展示业务解释、同步时间和字段历史。
+6. 首期禁用 `/v1/product/import/prices` 写入；未来价格写入需单独授权、逐 SKU 校验、限频和回读。
+
+## 15. 太极生图工作流补充
+
+1. 通过 `GET /v1/models` 发现令牌可用模型并确认生图分组权限。
+2. 根据模型广场价格和分组倍率预估费用，执行预算检查。
+3. 本地任务队列按单输出调度，首期每次请求 `n=1`。
+4. 调用 `POST /v1/images/generations`，同步解析 `data[].url` 或 `data[].b64_json`。
+5. URL 结果立即下载并校验；Base64 结果解码并校验。
+6. 供应商超时且结果/扣费未知时标记 outcome_unknown，不自动重复提交。
+7. 参考图编辑在 endpoint 和 multipart 字段被太极确认前保持 disabled。
+8. 当前文档未提供供应商异步 task_id 查询协议，不设计供应商轮询；本地队列与 Ozon 图片回传异步任务分开。

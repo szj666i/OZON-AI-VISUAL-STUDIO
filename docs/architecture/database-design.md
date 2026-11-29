@@ -30,13 +30,17 @@
 | products | 商品当前资料 | UNIQUE(store_id, offer_id) |
 | product_sync_states | 商品各数据分项同步状态 | UNIQUE(product_id, source_key) |
 | product_attributes | 商品属性/规格 | INDEX(product_id, attribute_id) |
-| product_descriptions | 商品简介/长描述 | UNIQUE(product_id) |
+| product_descriptions | 商品简介/长描述/原始富文本 | UNIQUE(product_id) |
+| product_fact_snapshots | 商品事实与来源快照 | INDEX(product_id, created_at) |
+| keyword_research_jobs | 关键词研究任务 | INDEX(store_id, created_at) |
+| keyword_observations | 关键词来源与指标观测 | INDEX(product_id, source_type, period_end) |
+| product_content_versions | 商品卡优化草稿版本 | INDEX(product_id, created_at) |
 | product_images | Ozon 图片当前清单 | INDEX(product_id, sort_order) |
 | assets | 本地文件资产元数据 | storage_key UNIQUE, sha256 |
 | product_stock_current | 当前仓库库存 | UNIQUE(product_id, fulfillment_type, warehouse_id) |
 | product_content_ratings | 当前内容评级 | UNIQUE(product_id) |
-| product_price_current | 四个价格字段当前值 | UNIQUE(product_id) |
-| product_price_history | 四字段变更历史 | INDEX(product_id, field_key, changed_at) |
+| product_price_current | 五个价格字段当前值 | UNIQUE(product_id) |
+| product_price_history | 五字段变更历史 | INDEX(product_id, field_key, changed_at) |
 | sync_jobs | 商品同步任务 | INDEX(store_id, created_at) |
 | sync_job_items | 同步任务逐项结果 | UNIQUE(sync_job_id, source_key, entity_key) |
 | task_jobs | 通用持久化任务队列 | INDEX(status, next_run_at, priority) |
@@ -88,9 +92,42 @@
 - product_id INTEGER PK/FK。
 - short_description TEXT NULL。
 - description TEXT NULL。
-- rich_content_json TEXT NULL。
+- rich_content_json TEXT NULL（保留 Ozon 原始 JSON，不擅自重建）。
 - source_payload_json TEXT NULL。
 - source_updated_at、synced_at TEXT。
+
+### product_fact_snapshots
+- id INTEGER PK、product_id INTEGER FK。
+- facts_json TEXT、source_manifest_json TEXT、conflicts_json TEXT。
+- facts_hash TEXT、created_at TEXT。
+- 不同来源对材质/尺寸/重量/配件/功能等事实冲突时保存冲突，不静默覆盖。
+
+### keyword_research_jobs
+- id INTEGER PK、store_id INTEGER FK、product_id INTEGER NULL FK。
+- source_scope TEXT（Ozon UI/API、Wordstat、manual import）。
+- period_start、period_end、region TEXT NULL。
+- status TEXT、started_at、finished_at、created_by。
+- 记录 Premium 权限状态和导入批次，不将权限失败当成空结果。
+
+### keyword_observations
+- id INTEGER PK、research_job_id INTEGER FK、product_id INTEGER NULL FK。
+- keyword_ru TEXT、keyword_zh TEXT NULL、source_type TEXT、source_endpoint TEXT NULL。
+- period_start、period_end、region TEXT NULL、collected_at TEXT。
+- metric_key TEXT、metric_value REAL NULL、metric_unit TEXT NULL。
+- availability_status TEXT（available/not_available/permission_denied/not_exported）。
+- evidence_level TEXT、raw_payload_asset_id INTEGER NULL FK assets。
+- metric 缺失与真实 0 必须可区分；来源、周期、地区作为证据的一部分。
+
+### product_content_versions
+- id INTEGER PK、product_id INTEGER FK、version_no INTEGER。
+- fact_snapshot_id INTEGER FK、keyword_research_job_id INTEGER NULL FK。
+- title_ru TEXT、tags_json TEXT、description_full_ru TEXT。
+- description_1_ru TEXT、description_2_ru TEXT。
+- rich_content_source_json TEXT NULL、rich_content_output_json TEXT NULL。
+- rich_content_source_hash TEXT NULL、json_validation_status TEXT。
+- compliance_findings_json TEXT、status TEXT（draft/reviewed/approved/exported）。
+- created_by、reviewed_by、created_at、reviewed_at。
+- UNIQUE(product_id, version_no)；输出只保存草稿，不自动写回 Ozon。
 
 ### product_attributes
 - id INTEGER PK。
@@ -161,6 +198,7 @@
 - currency_scale INTEGER NULL。
 - price_minor INTEGER NULL。
 - price_raw TEXT NULL。
+- old_price_minor INTEGER NULL、old_price_raw TEXT NULL。
 - min_price_minor INTEGER NULL、min_price_raw TEXT NULL。
 - net_price_minor INTEGER NULL、net_price_raw TEXT NULL。
 - declared_price_minor INTEGER NULL、declared_price_raw TEXT NULL。
@@ -170,7 +208,7 @@
 ### product_price_history
 - id INTEGER PK。
 - product_id INTEGER FK。
-- field_key TEXT CHECK 为 price/min_price/net_price/declared_price。
+- field_key TEXT CHECK 为 price/old_price/min_price/net_price/declared_price。
 - old_amount_minor INTEGER NULL、new_amount_minor INTEGER NULL。
 - old_raw TEXT NULL、new_raw TEXT NULL。
 - currency_code TEXT NULL、currency_scale INTEGER NULL。
@@ -264,3 +302,12 @@ output_id、reviewer_id、decision（approved/rejected）、reason、checklist_j
 - 用户/角色数量。
 - 原始 API payload 保留期限。
 - 图片资产容量/保留期限。
+
+
+## 10. 2026-11-29 新增运营数据模型说明
+
+- 商品事实快照、关键词研究观测和商品内容版本必须相互关联，保证每个标题/描述/图片提示词都能追溯生成时采用的商品事实和关键词证据。
+- 关键词来源区分 Ozon Search Queries UI、Ozon Premium API、Yandex Wordstat 和人工导入；指标值 NULL 不等于 0。
+- 商品内容版本保存原始 rich content JSON hash 和输出 JSON；仅允许两个指定 raTextBlock 文本节点变化，结构校验失败时禁止标记 approved。
+- 价格历史从原四字段扩展为五字段，新增 old_price；所有金额保留 raw string 和 currency scale。
+- 太极模型列表和能力应保存快照，但当前模型权限以运行时 `GET /v1/models` 和令牌分组为准，不把示例模型列表视为永久枚举。

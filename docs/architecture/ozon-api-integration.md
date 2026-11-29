@@ -2,7 +2,7 @@
 
 - 核验日期：2026-11-27。
 - API Host：`https://api-seller.ozon.ru`。
-- 当前状态：接口路径和部分契约已从用户资料及官方更新公告/Schema 镜像核对；没有使用真实店铺凭证，未做线上调用。
+- 当前状态：2026-11-15 用户提供的官方中文导航目录含 267 个接口路径（基础 175、测试 85、Premium 7）；该文件是接口索引，不是完整 Schema。当前未使用真实店铺凭证，未做线上调用。
 - 重要：Ozon Seller API 不应从浏览器直连；所有请求由 Node 服务端发起。
 
 ## 1. 认证与通用规则
@@ -29,7 +29,7 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 
 错误体常见结构包含 code/message/details，但必须保存 HTTP status 和完整脱敏 body。不同接口可能返回额外业务错误。
 
-限流：用户整理的 API 目录记录同 Client ID 默认 50 req/s，同时注明部分方法有单独限制；不能把 50 req/s 当成所有接口可用吞吐。按 endpoint 配置 token bucket，429 后遵守 Retry-After 或指数退避。
+限流：用户整理的 API 目录记录同 Client ID 默认 50 req/s，同时注明部分方法有单独限制；不能把 50 req/s 当成所有接口可用吞吐。按 endpoint 配置 token bucket，429 后遵守 Retry-After 或指数退避。API 目录还明确区分基础、测试和 Premium 方法；Premium 权限需检查账号套餐和实际 API Key 角色，不能假设所有店铺都可调用。
 
 ## 2. 商品标识
 
@@ -48,7 +48,7 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 | P0 | POST /v4/product/info/attributes | 商品特征/规格 | filter（offer_id/product_id/sku）、last_id、limit（镜像显示 1–1000）、sort | result[].attributes、complex_attributes、尺寸/重量、类目/类型、图片等 | Ozon 2025 迁移公告 + API Schema 镜像 |
 | P0 | POST /v1/product/info/description | 商品描述 | offer_id 或 product_id | description、short_description、rich_content_json（需按当前 Schema 核对） | 用户接口目录 + Schema 镜像 |
 | P0 | POST /v2/product/pictures/info | 图片读取 | product_id 数组，最多 1,000 | items[].primary_photo、photo、color_photo、photo_360、errors | API Schema 镜像 |
-| P0 | POST /v5/product/info/prices | 后台价格读取 | cursor、filter.offer_id/product_id/visibility、limit | items[].price.price、min_price、net_price、declared_price、currency_code 等 | 用户 2026-11-26 价格资料；字段需实测 |
+| P0 | POST /v5/product/info/prices | 后台价格读取 | cursor、filter.offer_id/product_id/visibility、limit | items[].price.price、old_price、min_price、net_price、declared_price、currency_code 等 | 用户 2026-11-26 价格资料；字段需实测 |
 | P0 | POST /v1/product/rating-by-sku | 内容评级 | skus 数组 | products[].sku、rating（0–100）、groups | API Schema 镜像 |
 | P0 | POST /v2/product/info/stocks-by-warehouse/fbs | FBS/rFBS 卖家仓库存 | limit、offer_id[]/sku[]、cursor | cursor、has_next、products[] 仓库库存 | Ozon 官方 2026-03-26 迁移公告 + SDK Schema 镜像 |
 | P0 写入 | POST /v2/product/pictures/import | 图片回传 | items[]，每商品 offer_id、primary_image、color_image、images；最多 100 商品、每商品最多 50 URL（来自 2026-10-06 官方 Swagger 捕获的 SDK 记录） | task_id（int64），异步处理 | 2026-10-06 SDK 对官方 Swagger 的捕获；需上线前再核官方 Schema |
@@ -77,14 +77,15 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 
 ### 3.4 价格读取和历史
 
-`/v5/product/info/prices` 按 cursor 分页，filter 可按 offer_id/product_id/visibility 筛选。用户提供的价格资料映射：
-- `items[].price.price` → 后台最高价格。
-- `items[].price.min_price` → 促销限制。
-- `items[].price.net_price` → 成本。
+`/v5/product/info/prices` 按 cursor 分页，filter 可按 offer_id/product_id/visibility 筛选。按用户提供的 2026-11-26 价格说明映射五个字段：
+- `items[].price.price` → 边界价格/无促销时最高价格。
+- `items[].price.old_price` → 划线价。
+- `items[].price.min_price` → 促销和策略限制。
+- `items[].price.net_price` → 商品成本。
 - `items[].price.declared_price` → 申报价值。
 - `currency_code` → 币种。
 
-另有 old_price、marketing_price、marketing_seller_price 等字段，但不替代用户指定的四个字段。首期只读，不调用价格写回 `/v1/product/import/prices`。
+`marketing_price`、`marketing_seller_price`、`retail_price` 和 VAT 等是营销/买家侧或税务参考字段，不得混入卖家设定的五个价格字段。Ozon 2026-08-31 调整价格术语，2026-10 起逐步统一边界价格；价格与促销 API 不得分别维护冲突边界价格。首期只读，不调用价格写回 `/v1/product/import/prices`。
 
 ### 3.5 库存
 
@@ -146,6 +147,9 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 
 ## 7. API 验证等级
 
+接口索引本身不能作为请求 DTO/响应 Schema 的依据。目录包含 267 条记录：基础方法 175、测试方法 85、Premium 方法 7；测试和 Premium 分组都需要权限核验。用户目录注明同 Client ID 默认 50 req/s，但部分端点另有限额；服务端调用，不允许浏览器直接跨域调用。
+
+
 - A：官方公告确认路径迁移。
 - B：官方 API 文档/Swagger Schema 可见。
 - C：第三方 SDK/Schema 镜像支持。
@@ -153,3 +157,18 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 - E：真实店铺实测。
 
 目前大多数接口处于 B/C/D；所有接口尚未达到 E。正式开发前必须用用户授权的只读店铺凭证做字段实测；图片写入须另行确认真实商品卡测试。
+
+
+### 3.7 搜索查询与分析（Premium 权限）
+
+2026-11-15 用户提供的 Ozon API 导航目录将以下方法列入 Premium 分组：
+- POST `/v1/search-queries/top`：热门搜索查询。
+- POST `/v1/search-queries/text`：按文本筛选搜索查询。
+- POST `/v1/analytics/product-queries`：商品搜索查询信息。
+- POST `/v1/analytics/product-queries/details`：特定商品查询详情。
+- POST `/v1/analytics/data`：分析数据。
+- POST `/v1/finance/realization/by-day`、`/v1/product/prices/details` 为同组其他方法，与关键词模块按需关联。
+
+这些路径来自导航索引，不包含完整请求/响应 Schema。实施前必须检查 Seller API 角色、账号 Premium 资格和接口实际权限，并逐一核对指标定义、时间粒度、地区、分页和限额。若 Premium 不可用，优先支持从 Ozon Search Queries 后台导出的文件导入，不得假定可调用。
+
+关键词模块的 Ozon Search Queries 主入口仍是用户指定的官方后台页面 `https://data.ozon.ru/app/search-queries`。后台可见指标和 API 返回指标需分别标记来源。不得把 Wordstat 搜索需求误标为 Ozon 成交转化。
