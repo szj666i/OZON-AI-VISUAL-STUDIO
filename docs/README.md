@@ -9,7 +9,7 @@
 - [页面信息架构与交互规格](product/ui-page-specification.md)
 - [项目概述](product/project-overview.md)
 - [产品需求说明（PRD）](product/requirements.md)
-- [商品卡全流程优化方案](product/product-card-optimization.md)
+- [商品卡全流程优化方案（后续阶段）](product/product-card-optimization.md)
 - [商品管理页面需求](product/product-management.md)
 - [图像工作台功能需求](product/image-workbench.md)
 
@@ -22,8 +22,8 @@
 - [总体技术架构](architecture/technical-architecture.md)
 - [数据库设计草案](architecture/database-design.md)
 - [Ozon API 集成方案](architecture/ozon-api-integration.md)
-- [Ozon 关键词研究接入](architecture/keyword-research-integration.md)
-- [Ozon 价格管理与历史](architecture/price-management.md)
+- [Ozon 关键词研究接入（后续阶段）](architecture/keyword-research-integration.md)
+- [Ozon 价格管理与历史（后续阶段）](architecture/price-management.md)
 - [图像工作台与 API 集成方案](architecture/image-generation-integration.md)
 - [图像工作台参考功能拆解](architecture/image-workbench-reference.md)
 
