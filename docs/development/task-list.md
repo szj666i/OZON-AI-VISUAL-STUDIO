@@ -147,12 +147,12 @@
 - [x] 2. 技术架构首版：模块边界、队列/Worker、文件存储、缓存、安全、部署和运维；技术建议待确认。
 - [x] 3. 数据库物理模型首版：字段、约束、索引、金额精度、事务、迁移、备份；未写 DDL。
 - [ ] 4. Ozon API 对接：主要路径和部分 Schema 已核验；图片 V2/360 图和真实店铺实测仍待完成。
-- [ ] 5. 太极图像 API 对接：架构完成；正式 API 文档/脱敏样例缺失，等待用户补充。
+- [x] 5. 太极 API 文档已取得并更新适配方案；文生图基础契约已明确。参考图编辑、真实模型权限和调用实测仍待验证。
 - [x] 6. 业务流程与状态机首版：同步、生图、审核、回传、核验、历史和异常。
 - [x] 7. 测试计划与验收标准首版；真实环境验证待授权。
 - [x] 建立开放问题登记册：docs/development/open-questions.md。
 - [x] 制定后续 Agent 开发任务依赖、阶段顺序和交付计划（只写计划，不执行）。
-- [ ] 跨文档一致性检查，清理已被最新技术栈替代的旧记录。
+- [x] 跨文档一致性检查首轮：PRD、Ozon API、价格、太极、DB、流程、测试和开放问题已更新；仍需最终审阅。
 - [x] 已提交方案 Draft PR #2 和首版自查报告；等待用户审核，不得合并。
 
 
@@ -171,3 +171,19 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - 开放问题：docs/development/open-questions.md
 - 开发计划：docs/development/implementation-plan.md
 - 自查报告：docs/agent-handoff/plan-review-report.md
+
+
+## A2. 2026-11-29 新资料纳入与下一步（Plan-only）
+
+- [x] 学习 Ozon Seller API 267 路径索引，标记 Premium 搜索/分析端点。
+- [x] 学习 Ozon 价格管理说明，将 price/old_price/min_price/net_price/declared_price 五字段纳入方案。
+- [x] 学习太极 API 文档，确认 /v1/images/generations、GET /v1/models、Bearer、URL/Base64、模型分组和费用规则。
+- [x] 学习商品卡全流程规范，建立商品卡优化方案。
+- [x] 建立关键词研究、价格管理、商品卡优化、下一步安排文档。
+- [ ] 获取 Ozon 只读凭证并核验 /v1/roles、Premium 权限和关键 Schema。
+- [ ] 获取太极专用 Key 和预算，执行 GET /v1/models + 一次低成本 n=1 文生图。
+- [ ] 确认 Wordstat 导出、首个试点商品和原始富文本 JSON。
+- [ ] 确认标签字段、图片规格、参考图编辑接口和回传 V2 规则。
+- [ ] 完成高优先级业务决策；用户审核方案并另行授权代码开发。
+
+详见 `docs/development/next-steps.md`。

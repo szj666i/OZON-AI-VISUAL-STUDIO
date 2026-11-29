@@ -145,7 +145,7 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 
 ## 9. 当前待确认事项
 
-完整问题清单见 [docs/development/open-questions.md](docs/development/open-questions.md)。高优先级包括：太极 API 正式文档、库存口径、回传合并策略、图片 V2 360 图支持、Node/SQLite 版本冲突和 B/C 原选项含义。
+完整问题清单见 [docs/development/open-questions.md](docs/development/open-questions.md)。高优先级包括：Ozon Premium 权限、Wordstat 数据获取、太极参考图编辑/模型权限、库存口径、图片 V2 360 图支持、Node/SQLite 版本冲突和 B/C 原选项含义。
 
 1. 用户对“回传前是否必须人工审核”选择 B，但当前可见记录没有 B 对应的完整选项说明。
 2. 用户对“图片输出结果如何管理”选择 C，但当前可见记录没有 C 对应的完整选项说明。
@@ -210,3 +210,20 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 如用户后续提供 ChatGPT 完整导出记录，再补齐缺失原文并标注导入来源。
 
 在取得原始完整导出之前，不能声称已恢复平台完整逐字聊天记录。
+
+
+## 13. 2026-11-29 新资料与路线更新
+
+本轮已学习并纳入：
+- Ozon Seller API 接口总目录（2026-11-15）：267 条路径，基础 175、测试 85、Premium 7。搜索/分析端点属于 Premium；目录仅为索引，不能代替 Schema。
+- Ozon 价格管理 API 说明（2026-11-26）：当前价格模型扩展为五字段 price、old_price、min_price、net_price、declared_price；首期只读，价格写回另行授权。
+- 太极 API 文档（2026-11-29）：/v1/images/generations、GET /v1/models、Bearer 鉴权、分组权限、URL/Base64 输出、尺寸和费用日志规则已明确；参考图编辑与供应商异步任务未明确。
+- 商品卡全流程优化：双源关键词、事实优先级、俄语标题/标签/双段描述、富文本 JSON 定点替换、8 张独立图片策划和最终合规检查。
+
+新增核心文档：
+- docs/product/product-card-optimization.md
+- docs/architecture/keyword-research-integration.md
+- docs/architecture/price-management.md
+- docs/development/next-steps.md
+
+当前执行顺序：权限和接口实测 → Ozon 只读数据及五字段价格 → 关键词研究 → 商品卡内容草稿 → 太极同步文生图 → 图片审核和 Ozon V2 回传。价格写回和商品内容写回均不在首期自动化范围。

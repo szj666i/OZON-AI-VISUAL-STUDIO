@@ -91,6 +91,10 @@
 ## 文档入口
 
 - [页面信息架构与交互规格](docs/product/ui-page-specification.md)
+- [商品卡全流程优化方案](docs/product/product-card-optimization.md)
+- [关键词研究接入方案](docs/architecture/keyword-research-integration.md)
+- [价格管理方案](docs/architecture/price-management.md)
+- [后续推进安排](docs/development/next-steps.md)
 - [业务流程与状态机](docs/architecture/business-workflows.md)
 - [队列与 Worker 方案](docs/architecture/queue-worker.md)
 - [文件存储方案](docs/architecture/file-storage.md)
@@ -140,7 +144,7 @@
 
 ## 开发阶段与授权门槛
 
-当前由 ChatGPT 直接完成方案文档和 API 研究。太极正式 API 契约、库存口径、图片回传细节和 Node/SQLite 版本冲突仍需补齐/确认。
+当前由 ChatGPT 直接完善方案。已纳入 Ozon API 目录、价格管理说明、太极 API 文档和商品卡全流程优化规范；Ozon Premium 权限、Wordstat 数据、太极实际模型/编辑能力和商品回传细节仍待验证。
 
 **未经用户明确批准，不得编写代码。** 当前不启动外部 Agent；只有用户确认完整方案并另行授权后，才将代码开发交给 Agent。
 
@@ -155,7 +159,7 @@
 ## 当前下一步
 
 1. 用户审核首版方案并确认高优先级开放问题。
-2. 补充太极 API 正式文档/脱敏请求响应，完成图像接口契约。
+2. 验证 Ozon Premium/Wordstat 数据源权限，并用太极专用 Key 完成模型列表和一次低成本文生图测试。
 3. 核验 Ozon 图片 V2 完整 Schema、360 图处理和测试商品。
 4. 确认 Node 24 与 SQLite 内置版本冲突的处理方式。
 5. 完成方案定稿后，等待用户另行授权代码开发。

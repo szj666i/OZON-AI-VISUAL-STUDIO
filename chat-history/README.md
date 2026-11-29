@@ -28,3 +28,6 @@
 
 
 首版方案交付文档见 `docs/agent-handoff/plan-review-report.md`，开放问题见 `docs/development/open-questions.md`。
+
+
+- [2026-11-29 三份接口资料学习与路线更新](2026-11-29-project-discussion.md)
