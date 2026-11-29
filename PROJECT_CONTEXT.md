@@ -64,7 +64,7 @@
 | D-013 | 商品字段 | 图片、Offer ID、SKU、中文/俄文名称、状态、后台最高价格、仓库库存、内容评级、创建日期 |
 | D-014 | 商品数据持久化 | 商品管理页面数据全部落数据库 |
 | D-015 | 同步规则 | 同步时新增新商品；普通字段覆盖更新 |
-| D-016 | 价格历史 | 最高价格、促销限制、成本、申报价值保留每次变动历史，可在商品详情查看 |
+| D-016 | 价格历史 | price、old_price、min_price、net_price、declared_price 五字段保留每次变动历史，可在商品详情查看 |
 | D-017 | GitHub 知识库 | 本仓库作为项目唯一知识库；不同聊天通过读取同一仓库延续项目 |
 | D-018 | 聊天变更同步 | 每次有实质需求/决策/方案/任务变化时，更新相关文档、聊天纪要和 Git 记录 |
 | D-019 | 方案先行与开发授权 | 当前聊天阶段只完成全套方案；后续由 Agent 编写代码。未得到用户明确批准前不得创建工程、编写/修改应用代码或启动开发 | 已确认 |
@@ -183,6 +183,10 @@ API 文档索引不等于接口 Schema 和店铺权限已验证。开发时必�
 - 产品需求：docs/product/requirements.md
 - 商品管理：docs/product/product-management.md
 - 图像工作台：docs/product/image-workbench.md
+- 商品卡全流程优化：docs/product/product-card-optimization.md
+- 关键词研究：docs/architecture/keyword-research-integration.md
+- 价格管理：docs/architecture/price-management.md
+- 后续推进安排：docs/development/next-steps.md
 - 技术架构：docs/architecture/technical-architecture.md
 - 数据库：docs/architecture/database-design.md
 - Ozon API：docs/architecture/ozon-api-integration.md

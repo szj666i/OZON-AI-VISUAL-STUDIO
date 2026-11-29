@@ -91,23 +91,3 @@
 路线变化：先做权限/接口/数据源验证；再依次实现 Ozon 只读与五字段价格、关键词研究、商品卡内容草稿、太极同步文生图、图片审核与 Ozon V2 回传。价格写回独立审批；参考图编辑未确认前关闭。
 
 本轮仍只更新 Markdown 文档，未编写应用源码、SQL DDL/migration，未安装依赖、运行服务或调用真实 API。
-
-
-
-## 9. 2026-11-29 新资料学习与路线调整
-
-已读取并纳入：
-- `Ozon_Seller_API_接口总目录_2026-11-15.md`：267 个接口索引，基础 175、测试 85、Premium 7；搜索/分析接口属于 Premium，目录不是完整 Schema。
-- `Ozon_价格管理_API说明.md`：价格模型扩展为 price、old_price、min_price、net_price、declared_price 五字段；/v1/product/import/prices 有逐 SKU 限频和逐商品结果要求，首期仍只读。
-- `taiji-api-docs.md`：确认太极 /v1/images/generations、GET /v1/models、Bearer 鉴权、模型分组权限、URL/Base64 输出、尺寸和费用/使用日志规则；未确认参考图编辑和供应商异步查询。
-- `商品卡全流程优化.txt`：增加双源关键词、商品事实优先级、俄语标题/标签/双段描述、原始富文本 JSON 定点更新、8 张独立图片策划和合规检查。
-
-新增文档：
-- `docs/product/product-card-optimization.md`
-- `docs/architecture/keyword-research-integration.md`
-- `docs/architecture/price-management.md`
-- `docs/development/next-steps.md`
-
-路线变化：先做权限/接口/数据源验证；再依次实现 Ozon 只读与五字段价格、关键词研究、商品卡内容草稿、太极同步文生图、图片审核与 Ozon V2 回传。价格写回独立审批；参考图编辑未确认前关闭。
-
-本轮仍只更新 Markdown 文档，未编写应用源码、SQL DDL/migration，未安装依赖、运行服务或调用真实 API。
