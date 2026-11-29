@@ -105,6 +105,21 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 
 列表先显示数值（如 77.5）；组别和改进建议放商品详情。API 没有可确认的“基础/高”等通用等级字段，不应按自定义阈值擅自标注。
 
+### 3.7 搜索查询与分析（Premium 权限）
+
+2026-11-15 用户提供的 Ozon API 导航目录将以下方法列入 Premium 分组：
+- POST `/v1/search-queries/top`：热门搜索查询。
+- POST `/v1/search-queries/text`：按文本筛选搜索查询。
+- POST `/v1/analytics/product-queries`：商品搜索查询信息。
+- POST `/v1/analytics/product-queries/details`：特定商品查询详情。
+- POST `/v1/analytics/data`：分析数据。
+- POST `/v1/finance/realization/by-day`、`/v1/product/prices/details` 为同组其他方法，与关键词模块按需关联。
+
+这些路径来自导航索引，不包含完整请求/响应 Schema。实施前必须检查 Seller API 角色、账号 Premium 资格和接口实际权限，并逐一核对指标定义、时间粒度、地区、分页和限额。若 Premium 不可用，优先支持从 Ozon Search Queries 后台导出的文件导入，不得假定可调用。
+
+关键词模块的 Ozon Search Queries 主入口仍是用户指定的官方后台页面 `https://data.ozon.ru/app/search-queries`。后台可见指标和 API 返回指标需分别标记来源。不得把 Wordstat 搜索需求误标为 Ozon 成交转化。
+
+
 ## 4. 图片回传 V2 特别风险
 
 2026-10-06 SDK 记录基于当日捕获的 Ozon 官方 Seller API Swagger：
@@ -159,16 +174,3 @@ Ozon 官方 2026-09-24 公告：`/v3/product/list`、`/v4/product/info/stocks`�
 目前大多数接口处于 B/C/D；所有接口尚未达到 E。正式开发前必须用用户授权的只读店铺凭证做字段实测；图片写入须另行确认真实商品卡测试。
 
 
-### 3.7 搜索查询与分析（Premium 权限）
-
-2026-11-15 用户提供的 Ozon API 导航目录将以下方法列入 Premium 分组：
-- POST `/v1/search-queries/top`：热门搜索查询。
-- POST `/v1/search-queries/text`：按文本筛选搜索查询。
-- POST `/v1/analytics/product-queries`：商品搜索查询信息。
-- POST `/v1/analytics/product-queries/details`：特定商品查询详情。
-- POST `/v1/analytics/data`：分析数据。
-- POST `/v1/finance/realization/by-day`、`/v1/product/prices/details` 为同组其他方法，与关键词模块按需关联。
-
-这些路径来自导航索引，不包含完整请求/响应 Schema。实施前必须检查 Seller API 角色、账号 Premium 资格和接口实际权限，并逐一核对指标定义、时间粒度、地区、分页和限额。若 Premium 不可用，优先支持从 Ozon Search Queries 后台导出的文件导入，不得假定可调用。
-
-关键词模块的 Ozon Search Queries 主入口仍是用户指定的官方后台页面 `https://data.ozon.ru/app/search-queries`。后台可见指标和 API 返回指标需分别标记来源。不得把 Wordstat 搜索需求误标为 Ozon 成交转化。

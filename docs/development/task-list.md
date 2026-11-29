@@ -12,7 +12,7 @@
 - [x] PRD 首版：页面、角色权限、字段、交互、业务规则和异常状态（待用户审核）。
 - [x] 端到端业务流程及状态机首版。
 - [ ] Ozon API 逐接口请求/响应契约和字段映射：部分 Schema 已核验，图片 V2/360 图与真实店铺验证待完成。
-- [ ] 太极文生图与参考图编辑 API 契约：正式 API 文档/脱敏样例缺失，待用户补充。
+- [x] 太极文生图基础契约已依据 2026-11-29 文档整理；[ ] 参考图编辑 endpoint/multipart 和模型能力待太极确认。
 - [x] 核心技术栈已确认：Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor、不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3）。
 - [ ] 队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、部署 OS/反向代理、监控和备份方案待用户确认；Node/SQLite 版本冲突待确认。
 - [x] 数据库物理模型首版：字段、主外键、约束、索引和迁移策略（仅设计，未编写迁移代码）。

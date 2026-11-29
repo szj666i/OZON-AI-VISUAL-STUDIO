@@ -50,7 +50,7 @@
 5. 显示 prompt preview 和事实摘要。
 6. 运营确认生成。
 7. 创建 batch 和 task，提交太极 API。
-8. 若异步，轮询 provider task；成功后下载、校验、存储输出。
+8. 当前太极文档仅说明同步响应，不假设 provider task_id；若未来官方契约证实异步，再启用 provider task 轮询。
 9. 保存输出与输入/模板/模型/事实 lineage。
 10. 输出进入待审核或草稿状态。
 

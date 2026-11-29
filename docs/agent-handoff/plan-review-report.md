@@ -13,7 +13,7 @@
 | 2. 技术架构 | docs/architecture/technical-architecture.md + 子方案 | 首版完成；Node/SQLite 版本冲突待用户决定 |
 | 3. 数据库设计 | docs/architecture/database-design.md | 逻辑和物理数据字典方案完成；未写 DDL/migration |
 | 4. Ozon API 对接 | docs/architecture/ozon-api-integration.md | 路径/部分 Schema 核验；未用真实店铺调用；图片 V2 仍需官方复核 |
-| 5. 太极 API 对接 | docs/architecture/image-generation-integration.md | 适配架构完成；正式契约缺失，阻塞具体 DTO/参数定稿 |
+| 5. 太极 API 对接 | docs/architecture/image-generation-integration.md | 文生图基础契约已由 2026-11-29 文档确认；参考图编辑和真实模型权限仍待验证 |
 | 6. 业务流程 | docs/architecture/business-workflows.md | 端到端流程和状态机首版完成 |
 | 7. 测试验收 | docs/testing/test-plan.md、acceptance-criteria.md | 首版完成；真实环境测试待授权和凭证 |
 
@@ -36,7 +36,7 @@
 
 ## 4. 阻塞与用户确认
 
-优先处理 P-005（太极 API 正式资料）、P-019（Node/SQLite 版本冲突）、P-004/P-015/P-028（库存和图片回传规则）、P-001/P-002/P-003（原选择题 B/C 含义）。
+优先处理 P-030/P-031（Ozon Premium 与 Wordstat 数据权限）、P-005/P-006（太极参考图编辑和测试凭证）、P-019（Node/SQLite 版本）、P-004/P-015/P-028（库存和回传规则）、P-032/P-033/P-034（原始富文本 JSON、标签和 Ozon 内容规则）。
 
 完整列表见 docs/development/open-questions.md。
 
@@ -55,7 +55,7 @@
 
 ## 6. 下一步
 
-用户审核首版方案，集中确认高优先级开放问题；补充太极 API 正式文档后，完成太极接口契约；核验 Ozon 图片 V2 当前官方 Schema 和测试商品策略。所有确认后再冻结开发基线。用户另行授权后才开始代码开发。
+用户审核 v1.1 方案，集中确认高优先级开放问题；完成 Ozon Premium/Wordstat 权限核验和太极文生图最小测试；专项核验参考图编辑与 Ozon 图片 V2。所有确认后再冻结开发基线。用户另行授权后才开始代码开发。
 
 
 ## 7. GitHub 交付记录

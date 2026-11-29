@@ -252,7 +252,7 @@ output_id、reviewer_id、decision（approved/rejected）、reason、checklist_j
 - API 金额进入系统时按 currency_code 取得小数位 scale。
 - 转为整数最小货币单位；保留规范化十进制文本。
 - 禁止将 REAL 作为唯一真值。
-- 在同一个 DB 事务中：读取旧值 → 比较四字段 → 插入变化历史 → 更新当前值 → 标记同步分项成功。
+- 在同一个 DB 事务中：读取旧值 → 比较五字段 → 插入变化历史 → 更新当前值 → 标记同步分项成功。
 - API 未返回字段：保留旧值。
 - API 明确返回 null：先依据官方 Schema 语义决定清空还是无数据；未确认前保留旧值并记录异常。
 - 币种变化时，即使金额 minor 相同也写入历史。
