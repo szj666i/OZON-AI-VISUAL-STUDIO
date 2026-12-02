@@ -83,6 +83,11 @@ const App = {
     const apiLogs = ref([]);
     const auditLogs = ref([]);
     const logsLoading = ref(false);
+    const uploadJobs = ref([]);
+    const uploadJobDetail = ref(null);
+    const uploadJobDialog = ref(false);
+    const batchDialog = ref(false);
+    const batchDetail = ref(null);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -139,7 +144,7 @@ const App = {
       if (route.value === '/workbench') await loadWorkbench();
       if (route.value === '/results') await loadOutputs();
       if (route.value === '/reviews') await loadReviews();
-      if (route.value === '/uploads') await loadUploadOutputs();
+      if (route.value === '/uploads') { await loadUploadOutputs(); await loadUploadJobs(); }
       if (route.value === '/tasks') { await loadTasks(); startTaskTimer(); } else stopTaskTimer();
       if (route.value === '/logs') await loadLogs();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
@@ -266,6 +271,26 @@ const App = {
           live: true,
         } });
         ElMessage.success('已提交回传任务');
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadUploadJobs() {
+      try { uploadJobs.value = (await api('/uploads?limit=20')).items || []; }
+      catch (e) { /* 未配置店铺时忽略 */ }
+    }
+
+    async function openUploadJob(row) {
+      try {
+        uploadJobDetail.value = await api(`/uploads/${row.id}`);
+        uploadJobDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function openBatchDetail() {
+      if (!wbBatch.value) return;
+      try {
+        batchDetail.value = await api(`/generations/${wbBatch.value.id}`);
+        batchDialog.value = true;
       } catch (e) { ElMessage.error(e.message); }
     }
 
@@ -615,6 +640,7 @@ const App = {
       approveDialog, approveTarget, checklist,
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
       logTab, syncLogs, apiLogs, auditLogs, logsLoading,
+      uploadJobs, uploadJobDetail, uploadJobDialog, batchDialog, batchDetail,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
@@ -625,7 +651,7 @@ const App = {
       loadReviews, openApprove, submitApprove, openReject, submitReject, onResultSelection, exportZip,
       openCompare, toggleFavorite, toggleDiscard,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
-      loadLogs, retryFailed,
+      loadLogs, retryFailed, loadUploadJobs, openUploadJob, openBatchDetail,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -835,6 +861,7 @@ const App = {
                   <el-alert :title="'批次 #' + wbBatch.id + ' · ' + wbBatch.status" :type="wbBatch.status === 'succeeded' ? 'success' : 'warning'" :closable="false" />
                   <el-button v-if="wbBatch.status === 'failed' || wbBatch.status === 'partially_succeeded'"
                     size="small" type="warning" style="margin-top:8px;" @click="retryFailed">重试失败子任务</el-button>
+                  <el-button size="small" style="margin-top:8px;" @click="openBatchDetail">查看批次详情</el-button>
                 </div>
                 <div v-if="wbOutputs.length" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;">
                   <el-image v-for="o in wbOutputs" :key="o.id" :src="o.url" fit="cover"
@@ -930,6 +957,35 @@ const App = {
 
             <el-button type="danger" style="margin-top:12px;" @click="submitUpload">确认并提交真实回传</el-button>
             <span class="muted" style="margin-left:10px;">真实写入需设置 OZON_ALLOW_IMAGE_WRITE=1，且仅管理员可执行。</span>
+          </div>
+
+          <div class="page-card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <h3 style="margin:0 0 4px;">回传历史</h3>
+                <span class="muted">每次预览/提交都会记录在这里，可查看逐商品任务 ID 与回读核验结果。</span>
+              </div>
+              <el-button @click="loadUploadJobs">刷新</el-button>
+            </div>
+            <el-table :data="uploadJobs" empty-text="暂无回传记录">
+              <el-table-column prop="id" label="#" width="70" />
+              <el-table-column prop="strategy" label="策略" width="140" />
+              <el-table-column label="模式" width="90">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.dry_run ? 'info' : 'warning'">{{ row.dry_run ? '预览' : '真实' }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="160" />
+              <el-table-column label="核验" width="100">
+                <template #default="{ row }">{{ row.verified_count }} / {{ row.item_count }}</template>
+              </el-table-column>
+              <el-table-column prop="created_at" label="创建时间" width="180" />
+              <el-table-column label="操作" width="90" fixed="right">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="openUploadJob(row)">详情</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
         </div>
 
@@ -1327,6 +1383,57 @@ const App = {
     </div>
     <div v-if="compareOutput" class="muted" style="margin-top:10px;">提示词快照：{{ compareOutput.prompt }}</div>
   </el-dialog>
+
+  <el-dialog v-model="uploadJobDialog" title="回传任务详情" width="860px">
+    <template v-if="uploadJobDetail">
+      <el-descriptions :column="3" border size="small">
+        <el-descriptions-item label="任务">#{{ uploadJobDetail.job.id }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ uploadJobDetail.job.status }}</el-descriptions-item>
+        <el-descriptions-item label="模式">{{ uploadJobDetail.job.dry_run ? '预览' : '真实' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-table :data="uploadJobDetail.items" size="small" style="margin-top:12px;">
+        <el-table-column prop="offer_id" label="Offer ID" width="180" />
+        <el-table-column prop="status" label="状态" width="160" />
+        <el-table-column prop="task_id" label="Ozon task_id" width="120" />
+        <el-table-column label="回读核验" min-width="220">
+          <template #default="{ row }">
+            <span v-if="row.verification">数量 {{ row.verification.count_before }} → {{ row.verification.count_after }} · {{ row.verification.matches_target ? '一致' : '不一致' }}</span>
+            <span v-else class="muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="error" label="错误" min-width="180" show-overflow-tooltip />
+      </el-table>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="batchDialog" title="批次详情" width="860px">
+    <template v-if="batchDetail">
+      <el-descriptions :column="4" border size="small">
+        <el-descriptions-item label="批次">#{{ batchDetail.batch.id }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ batchDetail.batch.status }}</el-descriptions-item>
+        <el-descriptions-item label="成功/失败">{{ batchDetail.batch.success_count }} / {{ batchDetail.batch.failed_count }}</el-descriptions-item>
+        <el-descriptions-item label="模型">{{ batchDetail.batch.model_id }}</el-descriptions-item>
+      </el-descriptions>
+      <div style="margin-top:12px;" class="muted">子任务</div>
+      <el-table :data="batchDetail.tasks" size="small" max-height="220">
+        <el-table-column prop="id" label="#" width="60" />
+        <el-table-column prop="product_id" label="商品" width="90" />
+        <el-table-column prop="status" label="状态" width="110" />
+        <el-table-column prop="model" label="模型" width="140" />
+        <el-table-column label="事实快照" min-width="260" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.facts ? (row.facts.name_ru || row.facts.offer_id) : '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="error" label="错误" min-width="160" show-overflow-tooltip />
+      </el-table>
+      <div style="margin-top:10px;" class="muted">输出 {{ (batchDetail.outputs || []).length }} 张</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <el-image v-for="o in batchDetail.outputs" :key="o.id" :src="o.url" fit="cover"
+          style="width:96px;height:96px;border-radius:8px;border:1px solid #eee;"
+          :preview-src-list="(batchDetail.outputs || []).map(x => x.url)" preview-teleported />
+      </div>
+    </template>
+  </el-dialog>
+
   `,
 };
 

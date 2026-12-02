@@ -99,7 +99,13 @@ export async function getUploadJob(db, id) {
 }
 
 export async function listUploadJobs(db, storeId, limit = 20) {
-  return db.all('SELECT * FROM ozon_upload_jobs WHERE store_id = ? ORDER BY id DESC LIMIT ?', [storeId, limit]);
+  return db.all(
+    `SELECT j.*,
+            (SELECT COUNT(*) FROM ozon_upload_items i WHERE i.upload_job_id = j.id) AS item_count,
+            (SELECT COUNT(*) FROM ozon_upload_items i WHERE i.upload_job_id = j.id AND i.status = 'verified') AS verified_count
+       FROM ozon_upload_jobs j WHERE j.store_id = ? ORDER BY j.id DESC LIMIT ?`,
+    [storeId, limit],
+  );
 }
 
 export async function executeUploadJob(db, config, { jobId, client = null, logger = null }) {

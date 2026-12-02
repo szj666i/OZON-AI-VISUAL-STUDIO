@@ -95,7 +95,11 @@ export function registerUploadRoutes(router) {
   });
 
   router.get('/api/v1/uploads', async (ctx) => {
-    const storeId = Number(ctx.query.get('store_id'));
+    let storeId = ctx.query.get('store_id') ? Number(ctx.query.get('store_id')) : null;
+    if (!storeId && ctx.user.role === 'admin') {
+      const row = await ctx.db.get('SELECT id FROM stores WHERE is_active = 1 ORDER BY id LIMIT 1');
+      storeId = row?.id || null;
+    }
     if (!storeId) throw badRequest('缺少 store_id');
     checkStore(ctx, storeId);
     return { body: { items: await listUploadJobs(ctx.db, storeId) } };
