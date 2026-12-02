@@ -1,4 +1,4 @@
-import { getProduct, listProducts } from '../services/products.js';
+import { getProduct, listProducts, syncSingleProduct } from '../services/products.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { recordAudit } from '../services/audit.js';
 
@@ -57,6 +57,18 @@ export function registerProductRoutes(router) {
       entityType: 'task', entityId: String(task.id), requestId: ctx.requestId,
     });
     return { status: 202, body: { task_id: task.id } };
+  });
+
+  router.post('/api/v1/products/:id/sync', async (ctx) => {
+    const storeId = await resolveStore(ctx, ctx.query.get('store_id'));
+    const r = await syncSingleProduct(ctx.db, ctx.config, {
+      storeId, productId: Number(ctx.params.id), logger: ctx.logger,
+    });
+    await recordAudit(ctx.db, {
+      storeId, actorId: ctx.user.id, action: 'product.sync_single',
+      entityType: 'product', entityId: ctx.params.id, requestId: ctx.requestId,
+    });
+    return { body: r };
   });
 
   router.get('/api/v1/products/sync/jobs', async (ctx) => {

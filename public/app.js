@@ -489,8 +489,31 @@ const App = {
                 <el-descriptions-item label="状态">{{ productDetail.status }}</el-descriptions-item>
                 <el-descriptions-item label="后台价格">{{ productDetail.price }} {{ productDetail.currency }}</el-descriptions-item>
                 <el-descriptions-item label="创建时间">{{ productDetail.created_at }}</el-descriptions-item>
-                <el-descriptions-item label="最近同步">{{ productDetail.last_synced_at }}</el-descriptions-item>
+                <el-descriptions-item label="内容评级">{{ productDetail.rating?.value ?? '—' }}</el-descriptions-item>
+                <el-descriptions-item label="库存" :span="2">
+                  <span v-if="productDetail.stock?.length">
+                    <el-tag v-for="s in productDetail.stock" :key="s.warehouse" size="small" style="margin-right:6px;">
+                      {{ s.warehouse }}：{{ s.free ?? s.present }}（预留 {{ s.reserved }}）
+                    </el-tag>
+                  </span>
+                  <span v-else class="muted">暂无库存数据</span>
+                </el-descriptions-item>
               </el-descriptions>
+
+              <div style="margin-top:14px;" v-if="productDetail.description">
+                <div class="muted" style="margin-bottom:6px;">商品简介</div>
+                <div style="background:#f7f9fc;border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;max-height:140px;overflow:auto;">
+                  {{ productDetail.description.full || productDetail.description.short }}
+                </div>
+              </div>
+
+              <div style="margin-top:14px;" v-if="productDetail.attributes?.length">
+                <div class="muted" style="margin-bottom:6px;">属性与规格（{{ productDetail.attributes.length }} 项）</div>
+                <el-table :data="productDetail.attributes.slice(0, 30)" size="small" max-height="220">
+                  <el-table-column prop="name" label="属性" width="200" />
+                  <el-table-column prop="value" label="值" />
+                </el-table>
+              </div>
               <div style="margin-top:14px;">
                 <div class="muted" style="margin-bottom:8px;">商品图片（{{ (productDetail.images || []).length }} 张）</div>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;">

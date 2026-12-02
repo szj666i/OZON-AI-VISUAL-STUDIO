@@ -49,6 +49,130 @@ function productStatement(storeId, item, ts) {
   };
 }
 
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+export async function syncProductComponents(db, { storeId, client, products, logger = null }) {
+  const ts = nowIso();
+  const stats = { attributes: 0, stock: 0, rating: 0, errors: [] };
+  const offers = products.map((p) => p.offer_id).filter(Boolean);
+
+  for (const part of chunk(offers, 50)) {
+    try {
+      const res = await client.call('/v4/product/info/attributes', {
+        filter: { offer_id: part, product_id: [], sku: [] }, limit: 1000, last_id: '',
+      });
+      const items = res.result || res.items || [];
+      const tx = [];
+      for (const item of items) {
+        const prow = await db.get('SELECT id FROM products WHERE store_id = ? AND offer_id = ?', [storeId, item.offer_id]);
+        if (!prow) continue;
+        tx.push({ sql: 'DELETE FROM product_attributes WHERE product_id = ?', params: [prow.id] });
+        const attrs = item.attributes || [];
+        attrs.forEach((a, ai) => {
+          const values = Array.isArray(a.values) && a.values.length ? a.values : [{}];
+          values.forEach((v, vi) => {
+            tx.push({
+              sql: `INSERT OR REPLACE INTO product_attributes
+                    (product_id, attribute_id, complex_id, attribute_name_ru, value_text, dictionary_value_id,
+                     unit, value_index, raw_attribute_json, synced_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              params: [prow.id, a.id ?? null, a.complex_id ?? null, a.name || null,
+                v.value ?? null, v.dictionary_value_id ?? null, a.unit || null,
+                ai * 1000 + vi, JSON.stringify(a).slice(0, 20000), ts],
+            });
+          });
+        });
+        stats.attributes += 1;
+      }
+      if (tx.length) await db.tx(tx);
+    } catch (err) {
+      stats.errors.push('attributes: ' + err.message);
+    }
+  }
+
+  for (const part of chunk(offers, 100)) {
+    try {
+      const res = await client.call('/v4/product/info/stocks', {
+        filter: { offer_id: part, visibility: 'ALL' }, limit: 1000, cursor: '',
+      });
+      const items = res.items || res.result?.items || [];
+      const tx = [];
+      for (const item of items) {
+        const prow = await db.get('SELECT id FROM products WHERE store_id = ? AND offer_id = ?', [storeId, item.offer_id]);
+        if (!prow) continue;
+        tx.push({ sql: 'DELETE FROM product_stock_current WHERE product_id = ?', params: [prow.id] });
+        for (const st of item.stocks || []) {
+          tx.push({
+            sql: `INSERT OR REPLACE INTO product_stock_current
+                  (product_id, fulfillment_type, warehouse_id, warehouse_name, present_quantity,
+                   reserved_quantity, free_quantity, source_payload_json, synced_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            params: [prow.id, st.type || 'fbs', String((st.warehouse_ids && st.warehouse_ids[0]) || st.type || 'unknown'), st.warehouse_name || null,
+              st.present ?? null, st.reserved ?? null,
+              st.free ?? (st.present != null && st.reserved != null ? st.present - st.reserved : null),
+              JSON.stringify(st).slice(0, 5000), ts],
+          });
+        }
+        stats.stock += 1;
+      }
+      if (tx.length) await db.tx(tx);
+    } catch (err) {
+      stats.errors.push('stock: ' + err.message);
+    }
+  }
+
+  const skus = products.map((p) => p.sku).filter(Boolean);
+  for (const part of chunk(skus, 100)) {
+    try {
+      const res = await client.call('/v1/product/rating-by-sku', { skus: part });
+      const items = res.products || res.result?.products || [];
+      const tx = [];
+      for (const item of items) {
+        const prow = await db.get('SELECT id FROM products WHERE store_id = ? AND sku = ?', [storeId, item.sku]);
+        if (!prow) continue;
+        tx.push({
+          sql: `INSERT OR REPLACE INTO product_content_ratings
+                (product_id, sku, rating_value, groups_json, raw_payload_json, synced_at)
+                VALUES (?, ?, ?, ?, ?, ?)`,
+          params: [prow.id, item.sku, item.rating ?? null, JSON.stringify(item.groups || []),
+            JSON.stringify(item).slice(0, 20000), ts],
+        });
+        stats.rating += 1;
+      }
+      if (tx.length) await db.tx(tx);
+    } catch (err) {
+      stats.errors.push('rating: ' + err.message);
+    }
+  }
+
+  if (stats.errors.length) logger?.warn?.('商品分项同步存在失败', { errors: stats.errors.slice(0, 5) });
+  return stats;
+}
+
+export async function syncProductDescription(db, { storeId, client, product, logger = null }) {
+  const ts = nowIso();
+  try {
+    const res = await client.call('/v1/product/info/description', { offer_id: product.offer_id });
+    const r = res.result || res;
+    await db.run(
+      `INSERT OR REPLACE INTO product_descriptions
+        (product_id, short_description, description, rich_content_json, source_payload_json, synced_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [product.id, r.short_description ?? null, r.description ?? null,
+        r.rich_content_json ? JSON.stringify(r.rich_content_json) : null,
+        JSON.stringify(r).slice(0, 200000), ts],
+    );
+    return true;
+  } catch (err) {
+    logger?.warn?.('商品描述同步失败', { offerId: product.offer_id, message: err.message });
+    return false;
+  }
+}
+
 export async function runProductSync(db, config, {
   storeId, createdBy = null, logger = null, client = null, syncType = 'full',
 }) {
@@ -98,13 +222,17 @@ export async function runProductSync(db, config, {
     const tx = details.map((item) => productStatement(storeId, item, ts));
     if (tx.length) await db.tx(tx);
 
+    const componentStats = await syncProductComponents(db, {
+      storeId, client: ozon, products: details, logger,
+    });
+
     await db.run(
       `UPDATE sync_jobs SET status = 'succeeded', total_count = ?, success_count = ?, finished_at = ?
         WHERE id = ?`,
       [details.length, details.length, nowIso(), jobId],
     );
     logger?.info?.('商品同步完成', { storeId, jobId, count: details.length });
-    return { jobId, total: details.length, listed: listItems.length };
+    return { jobId, total: details.length, listed: listItems.length, components: componentStats };
   } catch (err) {
     await db.run(
       `UPDATE sync_jobs SET status = 'failed', error_summary = ?, finished_at = ? WHERE id = ?`,
@@ -161,6 +289,14 @@ export async function getProduct(db, storeId, id) {
   if (!row) throw notFound('商品不存在');
   const images = JSON.parse(row.images_json || '[]');
   const raw = JSON.parse(row.raw_json || '{}');
+  const desc = await db.get('SELECT * FROM product_descriptions WHERE product_id = ?', [row.id]);
+  const attributes = await db.all(
+    `SELECT attribute_id, complex_id, attribute_name_ru, value_text, dictionary_value_id, unit, value_index
+       FROM product_attributes WHERE product_id = ? ORDER BY attribute_id, value_index`, [row.id]);
+  const stock = await db.all(
+    `SELECT fulfillment_type, warehouse_id, warehouse_name, present_quantity, reserved_quantity, free_quantity
+       FROM product_stock_current WHERE product_id = ?`, [row.id]);
+  const rating = await db.get('SELECT * FROM product_content_ratings WHERE product_id = ?', [row.id]);
   return {
     id: row.id,
     offer_id: row.offer_id,
@@ -181,7 +317,53 @@ export async function getProduct(db, storeId, id) {
     updated_at: row.updated_at_ozon,
     images,
     description_category_id: row.description_category_id,
+    description: desc ? {
+      short: desc.short_description,
+      full: desc.description,
+      rich_content: desc.rich_content_json ? JSON.parse(desc.rich_content_json) : null,
+      synced_at: desc.synced_at,
+    } : null,
+    attributes: attributes.map((a) => ({
+      id: a.attribute_id,
+      complex_id: a.complex_id,
+      name: a.attribute_name_ru,
+      value: a.value_text,
+      dictionary_value_id: a.dictionary_value_id,
+      unit: a.unit,
+    })),
+    stock: stock.map((st) => ({
+      type: st.fulfillment_type,
+      warehouse: st.warehouse_name || st.warehouse_id,
+      present: st.present_quantity,
+      reserved: st.reserved_quantity,
+      free: st.free_quantity,
+    })),
+    rating: rating ? { value: rating.rating_value, groups: JSON.parse(rating.groups_json || '[]'), synced_at: rating.synced_at } : null,
     raw,
     last_synced_at: row.last_synced_at,
   };
+}
+
+export async function syncSingleProduct(db, config, {
+  storeId, productId, client = null, logger = null, includeDescription = true,
+}) {
+  const existing = await db.get('SELECT * FROM products WHERE id = ? AND store_id = ?', [productId, storeId]);
+  if (!existing) throw notFound('商品不存在');
+  const store = await db.get('SELECT * FROM stores WHERE id = ?', [storeId]);
+  if (!store) throw notFound('店铺不存在');
+  const ozon = client || createOzonClient({
+    clientId: decryptSecret(store.client_id_encrypted, config.appSecret),
+    apiKey: decryptSecret(store.api_key_encrypted, config.appSecret),
+  });
+
+  const res = await ozon.call('/v3/product/info/list', { product_id: [], offer_id: [existing.offer_id], sku: [] });
+  const item = (res.items || res.result?.items || [])[0];
+  if (!item) throw notFound('Ozon 未返回该商品');
+  const ts = nowIso();
+  await db.run(productStatement(storeId, item, ts).sql, productStatement(storeId, item, ts).params);
+  const row = await db.get('SELECT * FROM products WHERE store_id = ? AND offer_id = ?', [storeId, existing.offer_id]);
+  const components = await syncProductComponents(db, { storeId, client: ozon, products: [item], logger });
+  let description = false;
+  if (includeDescription) description = await syncProductDescription(db, { storeId, client: ozon, product: row, logger });
+  return { product_id: row.id, components, description };
 }
