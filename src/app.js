@@ -8,6 +8,7 @@ import { registerUserRoutes } from './routes/users.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerAssetRoutes } from './routes/assets.js';
 import { registerProductRoutes } from './routes/products.js';
+import { registerTaijiRoutes } from './routes/taiji.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
   applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
@@ -41,6 +42,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
   registerTaskRoutes(router);
   registerAssetRoutes(router);
   registerProductRoutes(router);
+  registerTaijiRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();

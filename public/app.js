@@ -44,6 +44,10 @@ const App = {
     const productPageSize = ref(20);
     const syncing = ref(false);
     const productDetail = ref(null);
+    const taiji = ref(null);
+    const taijiSaving = ref(false);
+    const taijiForm = reactive({ base_url: 'https://api.aiyung.cn', api_key: '', is_enabled: false });
+    const taijiModels = ref([]);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -89,6 +93,7 @@ const App = {
       await loadHealth();
       await loadStores();
       if (route.value === '/products') await loadProducts();
+      if (route.value === '/stores' && user.value?.role === 'admin') await loadTaiji();
       if (route.value === '/tasks') await loadTasks();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
@@ -113,6 +118,36 @@ const App = {
     async function retryTask(row) {
       try { await api(`/tasks/${row.id}/retry`, { method: 'POST' }); ElMessage.success('已重新排队'); await loadTasks(); }
       catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadTaiji() {
+      try {
+        const data = await api('/taiji/settings');
+        taiji.value = data.settings;
+        taijiForm.base_url = data.settings.base_url || 'https://api.aiyung.cn';
+        taijiForm.is_enabled = data.settings.is_enabled;
+        taijiModels.value = (await api('/taiji/models')).items || [];
+      } catch (e) { /* 非管理员忽略 */ }
+    }
+
+    async function saveTaiji() {
+      taijiSaving.value = true;
+      try {
+        const data = await api('/taiji/settings', { method: 'PUT', body: { ...taijiForm } });
+        taiji.value = data.settings;
+        taijiForm.api_key = '';
+        ElMessage.success('太极配置已保存');
+      } catch (e) { ElMessage.error(e.message); }
+      finally { taijiSaving.value = false; }
+    }
+
+    async function refreshTaijiModels() {
+      try {
+        const r = await api('/taiji/models/refresh', { method: 'POST' });
+        if (r.ok) ElMessage.success(r.message);
+        else ElMessage.error(r.message || '模型获取失败');
+        taijiModels.value = (await api('/taiji/models')).items || [];
+      } catch (e) { ElMessage.error(e.message); }
     }
 
     async function loadProducts() {
@@ -306,12 +341,13 @@ const App = {
       stores, storesLoading, storeDialog, storeForm, storeSaving,
       health, tasks, tasksLoading, users, userDialog, userSaving, userForm,
       products, productTotal, productLoading, productSearch, productPage, productPageSize,
+      taiji, taijiSaving, taijiForm, taijiModels,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
-      loadProducts, syncProducts, openProduct,
+      loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -411,6 +447,41 @@ const App = {
                 </template>
               </el-table-column>
             </el-table>
+          </div>
+
+
+          <div class="page-card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">太极图像 API</h3>
+                <span class="muted">Bearer 鉴权；Key 加密保存，仅服务端调用。模型列表以令牌分组权限为准。</span>
+              </div>
+              <el-tag v-if="taiji?.configured" type="success" size="small">已配置</el-tag>
+              <el-tag v-else type="info" size="small">未配置</el-tag>
+            </div>
+            <el-form label-width="110px" style="max-width:620px;">
+              <el-form-item label="Base URL">
+                <el-input v-model="taijiForm.base_url" placeholder="https://api.aiyung.cn" />
+              </el-form-item>
+              <el-form-item label="API Key">
+                <el-input v-model="taijiForm.api_key" type="password" show-password
+                  :placeholder="taiji?.configured ? '已配置（' + taiji.api_key_masked + '），留空不修改' : '填写太极 API Key'" />
+              </el-form-item>
+              <el-form-item label="启用">
+                <el-switch v-model="taijiForm.is_enabled" />
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" :loading="taijiSaving" @click="saveTaiji">保存配置</el-button>
+                <el-button @click="refreshTaijiModels">刷新模型列表</el-button>
+              </el-form-item>
+            </el-form>
+            <div v-if="taiji?.last_checked_at" class="muted" style="margin-bottom:8px;">
+              最近检查：{{ taiji.last_checked_at }} · {{ taiji.last_check_status }} · {{ taiji.last_check_message }}
+            </div>
+            <div v-if="taijiModels.length">
+              <div class="muted" style="margin-bottom:6px;">可用模型（{{ taijiModels.length }}）</div>
+              <el-tag v-for="m in taijiModels" :key="m.model_id" size="small" style="margin:0 6px 6px 0;">{{ m.model_id }}</el-tag>
+            </div>
           </div>
 
           <el-dialog v-model="storeDialog" title="新增 Ozon 店铺" width="480px">

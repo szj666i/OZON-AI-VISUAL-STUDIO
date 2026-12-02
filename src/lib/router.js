@@ -22,6 +22,7 @@ export class Router {
 
   get(p, h, o) { return this.add('GET', p, h, o); }
   post(p, h, o) { return this.add('POST', p, h, o); }
+  put(p, h, o) { return this.add('PUT', p, h, o); }
   patch(p, h, o) { return this.add('PATCH', p, h, o); }
   delete(p, h, o) { return this.add('DELETE', p, h, o); }
 
