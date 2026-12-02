@@ -48,6 +48,17 @@ const App = {
     const taijiSaving = ref(false);
     const taijiForm = reactive({ base_url: 'https://api.aiyung.cn', api_key: '', is_enabled: false });
     const taijiModels = ref([]);
+    const wb = reactive({ imageType: 'main_image', model: 'mock-model', operatorPrompt: '', templateVersionId: null, mock: true, search: '' });
+    const wbProducts = ref([]);
+    const wbTemplates = ref([]);
+    const wbSelected = ref([]);
+    const wbLoading = ref(false);
+    const wbBatch = ref(null);
+    const wbOutputs = ref([]);
+    const tplDialog = ref(false);
+    const tplForm = reactive({ name: '', image_type: 'main_image', text: '为 {{product_name_ru}} 生成{{image_type}}。\n属性：{{product_attributes}}\n运营要求：{{operator_prompt}}' });
+    const outputs = ref([]);
+    const outputsLoading = ref(false);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -94,6 +105,8 @@ const App = {
       await loadStores();
       if (route.value === '/products') await loadProducts();
       if (route.value === '/stores' && user.value?.role === 'admin') await loadTaiji();
+      if (route.value === '/workbench') await loadWorkbench();
+      if (route.value === '/results') await loadOutputs();
       if (route.value === '/tasks') await loadTasks();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
@@ -118,6 +131,71 @@ const App = {
     async function retryTask(row) {
       try { await api(`/tasks/${row.id}/retry`, { method: 'POST' }); ElMessage.success('已重新排队'); await loadTasks(); }
       catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadWorkbench() {
+      try {
+        wbTemplates.value = (await api('/prompt-templates')).items || [];
+        await searchWbProducts();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function searchWbProducts() {
+      const q = new URLSearchParams({ search: wb.search || '', limit: '30' });
+      const data = await api('/products?' + q.toString());
+      wbProducts.value = data.items || [];
+    }
+
+    function onWbSelection(rows) { wbSelected.value = rows; }
+
+    async function resolveTemplateVersion() {
+      if (!wb.templateVersionId) return null;
+      const t = await api(`/prompt-templates/${wb.templateVersionId}`);
+      return t.template.versions?.[0]?.id || null;
+    }
+
+    async function generateImages() {
+      if (!wbSelected.value.length) { ElMessage.warning('请先选择商品'); return; }
+      wbLoading.value = true;
+      wbBatch.value = null;
+      wbOutputs.value = [];
+      try {
+        const r = await api('/generations', { method: 'POST', body: {
+          product_ids: wbSelected.value.map((p) => p.id),
+          image_type: wb.imageType,
+          model: wb.model,
+          template_version_id: await resolveTemplateVersion(),
+          operator_prompt: wb.operatorPrompt,
+          mock: wb.mock,
+        } });
+        for (let i = 0; i < 90; i += 1) {
+          await new Promise((res) => setTimeout(res, 1200));
+          const d = await api(`/generations/${r.batch_id}`);
+          wbBatch.value = d.batch;
+          if (['succeeded', 'failed', 'partially_succeeded', 'cancelled'].includes(d.batch.status)) {
+            wbOutputs.value = d.outputs || [];
+            ElMessage[d.batch.status === 'succeeded' ? 'success' : 'warning'](`批次${d.batch.status}`);
+            break;
+          }
+        }
+      } catch (e) { ElMessage.error(e.message); }
+      finally { wbLoading.value = false; }
+    }
+
+    async function createWbTemplate() {
+      try {
+        await api('/prompt-templates', { method: 'POST', body: tplForm });
+        ElMessage.success('模板已创建');
+        tplDialog.value = false;
+        wbTemplates.value = (await api('/prompt-templates')).items || [];
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadOutputs() {
+      outputsLoading.value = true;
+      try { outputs.value = (await api('/outputs?limit=60')).items || []; }
+      catch (e) { ElMessage.error(e.message); }
+      finally { outputsLoading.value = false; }
     }
 
     async function loadTaiji() {
@@ -327,7 +405,7 @@ const App = {
     function go(index) { location.hash = '#' + index; }
 
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/workbench', '/results', '/reviews', '/uploads', '/logs'].includes(route.value));
+    const isPlaceholder = computed(() => ['/reviews', '/uploads', '/logs'].includes(route.value));
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -342,12 +420,15 @@ const App = {
       health, tasks, tasksLoading, users, userDialog, userSaving, userForm,
       products, productTotal, productLoading, productSearch, productPage, productPageSize,
       taiji, taijiSaving, taijiForm, taijiModels,
+      wb, wbProducts, wbTemplates, wbSelected, wbLoading, wbBatch, wbOutputs,
+      tplDialog, tplForm, outputs, outputsLoading,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
       loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
+      loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -499,6 +580,115 @@ const App = {
         </div>
 
 
+
+
+        <!-- 图片工作台 -->
+        <div v-else-if="route === '/workbench'">
+          <el-row :gutter="16">
+            <el-col :span="10">
+              <div class="page-card">
+                <h3 style="margin:0 0 10px;">1. 选择商品</h3>
+                <div class="row-gap" style="margin-bottom:12px;">
+                  <el-input v-model="wb.search" placeholder="Offer ID / SKU / 名称" clearable @keyup.enter="searchWbProducts" />
+                  <el-button @click="searchWbProducts">搜索</el-button>
+                </div>
+                <el-table :data="wbProducts" height="420" @selection-change="onWbSelection" empty-text="先同步商品">
+                  <el-table-column type="selection" width="46" />
+                  <el-table-column prop="offer_id" label="Offer ID" width="150" show-overflow-tooltip />
+                  <el-table-column prop="name_ru" label="名称" min-width="180" show-overflow-tooltip />
+                </el-table>
+                <div class="muted mt-16">已选 {{ wbSelected.length }} 个商品；批量时每个商品独立构建事实与子任务。</div>
+              </div>
+            </el-col>
+            <el-col :span="14">
+              <div class="page-card">
+                <h3 style="margin:0 0 12px;">2. 生成设置</h3>
+                <el-form label-width="100px">
+                  <el-form-item label="图片类型">
+                    <el-select v-model="wb.imageType" style="width:100%">
+                      <el-option label="主图优化" value="main_image" />
+                      <el-option label="场景图" value="scene" />
+                      <el-option label="卖点图" value="selling_point" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item label="模型">
+                    <el-input v-model="wb.model" placeholder="太极模型 ID（如 gpt-image-2.5）" />
+                  </el-form-item>
+                  <el-form-item label="提示词模板">
+                    <div style="display:flex;gap:8px;width:100%;">
+                      <el-select v-model="wb.templateVersionId" clearable placeholder="可选：使用模板" style="flex:1">
+                        <el-option v-for="t in wbTemplates" :key="t.id" :label="t.name + '（v' + t.latest_version + '）'" :value="t.id" />
+                      </el-select>
+                      <el-button @click="tplDialog = true">新建模板</el-button>
+                    </div>
+                  </el-form-item>
+                  <el-form-item label="运营话术">
+                    <el-input v-model="wb.operatorPrompt" type="textarea" :rows="3" placeholder="例如：白底、突出材质细节、右上角留白" />
+                  </el-form-item>
+                  <el-form-item label="Mock 模式">
+                    <el-switch v-model="wb.mock" />
+                    <span class="muted" style="margin-left:10px;">不调用真实太极 API，仅验证流程（开发/测试用）</span>
+                  </el-form-item>
+                  <el-form-item>
+                    <el-button type="primary" :loading="wbLoading" @click="generateImages">开始生成（{{ wbSelected.length }} 个商品）</el-button>
+                  </el-form-item>
+                </el-form>
+
+                <div v-if="wbBatch" style="margin-top:10px;">
+                  <el-alert :title="'批次 #' + wbBatch.id + ' · ' + wbBatch.status" :type="wbBatch.status === 'succeeded' ? 'success' : 'warning'" :closable="false" />
+                </div>
+                <div v-if="wbOutputs.length" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;">
+                  <el-image v-for="o in wbOutputs" :key="o.id" :src="o.url" fit="cover"
+                    style="width:150px;height:150px;border-radius:10px;border:1px solid #eee;"
+                    :preview-src-list="wbOutputs.map(x => x.url)" preview-teleported />
+                </div>
+              </div>
+            </el-col>
+          </el-row>
+
+          <el-dialog v-model="tplDialog" title="新建提示词模板" width="620px">
+            <el-form label-width="90px">
+              <el-form-item label="模板名称"><el-input v-model="tplForm.name" /></el-form-item>
+              <el-form-item label="图片类型">
+                <el-select v-model="tplForm.image_type" style="width:100%">
+                  <el-option label="主图优化" value="main_image" />
+                  <el-option label="场景图" value="scene" />
+                  <el-option label="卖点图" value="selling_point" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="模板正文">
+                <el-input v-model="tplForm.text" type="textarea" :rows="8" />
+              </el-form-item>
+              <div class="muted">可用变量：product_name_ru、product_name_zh、product_description、product_attributes、image_type、operator_prompt、product_offer_id、product_sku</div>
+            </el-form>
+            <template #footer>
+              <el-button @click="tplDialog = false">取消</el-button>
+              <el-button type="primary" @click="createWbTemplate">创建</el-button>
+            </template>
+          </el-dialog>
+        </div>
+
+        <!-- 生成结果库 -->
+        <div v-else-if="route === '/results'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">生成结果库</h3>
+                <span class="muted">按商品查看生成输出；点击图片可放大预览。</span>
+              </div>
+              <el-button @click="loadOutputs">刷新</el-button>
+            </div>
+            <div v-loading="outputsLoading" style="display:flex;flex-wrap:wrap;gap:16px;">
+              <div v-for="o in outputs" :key="o.id" style="width:190px;">
+                <el-image :src="o.url" fit="cover" style="width:190px;height:190px;border-radius:10px;border:1px solid #eee;"
+                  :preview-src-list="outputs.map(x => x.url)" preview-teleported />
+                <div class="muted" style="margin-top:6px;font-size:12px;">{{ o.offer_id }}</div>
+                <div class="muted" style="font-size:12px;">审核：{{ o.review_status }} · 回传：{{ o.upload_status }}</div>
+              </div>
+              <el-empty v-if="!outputs.length && !outputsLoading" description="还没有生成结果" />
+            </div>
+          </div>
+        </div>
 
         <!-- 商品管理 -->
         <div v-else-if="route === '/products'">

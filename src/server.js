@@ -5,6 +5,8 @@ import { ensureAdmin } from './services/auth.js';
 import { createApp } from './app.js';
 import { TaskRunner } from './services/tasks.js';
 import { runProductSync } from './services/products.js';
+import { createProvider } from './services/generation.js';
+import { runGenerationItem } from './services/generation-batch.js';
 import { logger } from './lib/logger.js';
 
 const startedAt = Date.now();
@@ -30,6 +32,11 @@ const runner = new TaskRunner({
   handlers: {
     'system.echo': async (payload) => ({ echo: payload, at: new Date().toISOString() }),
     'ozon.product_sync': async (payload) => runProductSync(db, config, { ...payload, logger }),
+    'image_generation_item': async (payload) => runGenerationItem(db, config, {
+      generationTaskId: payload.generationTaskId,
+      provider: createProvider(db, config, { mock: Boolean(payload.mock) }),
+      logger,
+    }),
   },
 });
 await runner.recover();
