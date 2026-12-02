@@ -51,6 +51,7 @@ npm run healthcheck # 健康检查
 - 审核中心（通过/驳回/理由/历史）、结果库（预览/下载/ZIP）
 - Ozon 图片回传：图片集读取、目标集差异预览、签名公开 URL、受控真实写入与回读核验
 - 备份/健康检查脚本、部署与运维手册：[runbook.md](docs/operations/runbook.md)
+- 安全自查：[security-review.md](docs/operations/security-review.md)
 
 ## 当前唯一开发范围：AI 图像工作台
 

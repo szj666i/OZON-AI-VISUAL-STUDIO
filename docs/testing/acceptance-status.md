@@ -1,6 +1,6 @@
 # 验收状态（2026-12-02）
 
-分支：`feature/ai-image-workbench`。测试：`npm test` 共 **56 项**（含 E2E 冒烟）。
+分支：`feature/ai-image-workbench`。测试：`npm test` 共 **65 项**（含 E2E 冒烟、安全限流、性能）。
 
 | 阶段 | 验收项 | 状态 | 证据 |
 |---|---|---|---|
@@ -11,6 +11,7 @@
 | Phase 5 | 审核通过/驳回/理由必填/历史、单张下载、ZIP 导出 | ✅ | `tests/reviews.test.js` |
 | Phase 6 | 图片集读取、目标集差异、回传预览、签名公开 URL、受控写入与回读核验 | ✅（预览/桩） | `tests/uploads.test.js`；真实主店 7→8 张预览 |
 | Phase 7 | E2E 冒烟、备份/健康检查脚本、部署运维手册、安全清单 | ✅ | `tests/e2e.test.js`、`scripts/backup.mjs`、`docs/operations/runbook.md` |
+| 加固 | 登录限流、生成图 URL SSRF 校验、安全自查、1,200 商品/20 商品批量性能 | ✅ | `tests/security.test.js`、`tests/perf.test.js`、`docs/operations/security-review.md` |
 
 ## 未完成 / 待外部条件
 

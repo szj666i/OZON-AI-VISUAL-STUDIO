@@ -5,6 +5,16 @@ import { getTemplateVersion } from './templates.js';
 
 const IMAGE_TYPES = new Set(['main_image', 'scene', 'selling_point']);
 
+function assertSafeRemoteUrl(raw) {
+  let url;
+  try { url = new URL(raw); } catch { throw new Error('生成图片 URL 非法'); }
+  if (url.protocol !== 'https:') throw new Error('生成图片 URL 必须为 https');
+  const h = url.hostname.toLowerCase();
+  const isPrivate = /^(localhost|0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)
+    || h.endsWith('.local') || h === '[::1]';
+  if (isPrivate) throw new Error('生成图片 URL 指向内网地址，已拒绝');
+}
+
 export async function createBatch(db, {
   storeId, productIds, imageType, mode = 'text_to_image', model,
   templateVersionId = null, operatorPrompt = '', count = 1, createdBy = null,
@@ -98,6 +108,7 @@ export async function runGenerationItem(db, config, { generationTaskId, provider
       let buffer = null;
       if (img.b64) buffer = Buffer.from(img.b64, 'base64');
       else if (img.url) {
+        assertSafeRemoteUrl(img.url);
         const res = await fetch(img.url, { signal: AbortSignal.timeout(60000) });
         if (!res.ok) throw new Error(`生成图片下载失败：HTTP ${res.status}`);
         buffer = Buffer.from(await res.arrayBuffer());
