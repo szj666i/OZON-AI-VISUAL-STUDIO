@@ -27,3 +27,26 @@ export async function retryFailedBatchTasks(db, runner, batchId) {
   );
   return { batch_id: batchId, retried: failed.length, started_at: ts };
 }
+
+
+export async function cancelBatch(db, batchId) {
+  const batch = await db.get('SELECT * FROM generation_batches WHERE id = ?', [batchId]);
+  if (!batch) throw notFound('批次不存在');
+  const tasks = await db.all('SELECT * FROM generation_tasks WHERE batch_id = ?', [batchId]);
+  if (tasks.every((t) => ['succeeded', 'failed', 'cancelled'].includes(t.status))) {
+    throw badRequest('批次已结束');
+  }
+  await db.run(
+    `UPDATE generation_tasks SET status = 'cancelled', finished_at = ?
+      WHERE batch_id = ? AND status IN ('queued', 'retry_wait')`,
+    [new Date().toISOString(), batchId],
+  );
+  const remaining = await db.all(
+    "SELECT COUNT(*) AS n FROM generation_tasks WHERE batch_id = ? AND status IN ('running', 'queued', 'retry_wait')",
+    [batchId],
+  );
+  const status = Number(remaining[0].n) === 0 ? 'cancelled' : 'cancel_requested';
+  await db.run('UPDATE generation_batches SET status = ?, finished_at = ? WHERE id = ?',
+    [status, status === 'cancelled' ? new Date().toISOString() : null, batchId]);
+  return { batch_id: batchId, status };
+}

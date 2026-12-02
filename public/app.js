@@ -48,7 +48,11 @@ const App = {
     const taijiSaving = ref(false);
     const taijiForm = reactive({ base_url: 'https://api.aiyung.cn', api_key: '', is_enabled: false });
     const taijiModels = ref([]);
-    const wb = reactive({ imageType: 'main_image', model: 'mock-model', operatorPrompt: '', templateVersionId: null, mock: true, search: '' });
+    const wb = reactive({ imageType: 'main_image', model: 'mock-model', operatorPrompt: '', templateId: null, templateVersionId: null, mock: true, search: '' });
+    const wbTemplateVersions = ref([]);
+    const promptPreview = ref(null);
+    const previewDialog = ref(false);
+    const previewLoading = ref(false);
     const wbProducts = ref([]);
     const wbTemplates = ref([]);
     const wbSelected = ref([]);
@@ -89,6 +93,7 @@ const App = {
     const batchDialog = ref(false);
     const batchDetail = ref(null);
     const detailDialog = ref(false);
+    const nameZhDraft = ref('');
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
     const newPassword = ref('');
@@ -187,10 +192,43 @@ const App = {
 
     function onWbSelection(rows) { wbSelected.value = rows; }
 
-    async function resolveTemplateVersion() {
-      if (!wb.templateVersionId) return null;
-      const t = await api(`/prompt-templates/${wb.templateVersionId}`);
-      return t.template.versions?.[0]?.id || null;
+    async function onTemplateChange(id) {
+      wb.templateVersionId = null;
+      wbTemplateVersions.value = [];
+      if (!id) return;
+      try {
+        const t = await api(`/prompt-templates/${id}`);
+        wbTemplateVersions.value = t.template.versions || [];
+        wb.templateVersionId = wbTemplateVersions.value[0]?.id || null;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function previewPrompts() {
+      if (!wbSelected.value.length) { ElMessage.warning('请先选择商品'); return; }
+      previewLoading.value = true;
+      try {
+        const r = await api('/generations/preview', { method: 'POST', body: {
+          product_ids: wbSelected.value.map((p) => p.id),
+          image_type: wb.imageType,
+          template_version_id: wb.templateVersionId || null,
+          operator_prompt: wb.operatorPrompt,
+        } });
+        promptPreview.value = r.items || [];
+        previewDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
+      finally { previewLoading.value = false; }
+    }
+
+    async function cancelBatch() {
+      if (!wbBatch.value) return;
+      try {
+        await api(`/generations/${wbBatch.value.id}/cancel`, { method: 'POST' });
+        ElMessage.success('已取消排队子任务');
+        await new Promise((r) => setTimeout(r, 800));
+        const d = await api(`/generations/${wbBatch.value.id}`);
+        wbBatch.value = d.batch;
+        wbOutputs.value = d.outputs || [];
+      } catch (e) { ElMessage.error(e.message); }
     }
 
     async function generateImages() {
@@ -203,7 +241,7 @@ const App = {
           product_ids: wbSelected.value.map((p) => p.id),
           image_type: wb.imageType,
           model: wb.model,
-          template_version_id: await resolveTemplateVersion(),
+          template_version_id: wb.templateVersionId || null,
           operator_prompt: wb.operatorPrompt,
           mock: wb.mock,
         } });
@@ -483,7 +521,17 @@ const App = {
     async function openProduct(row) {
       try {
         productDetail.value = (await api(`/products/${row.id}`)).product;
+        nameZhDraft.value = productDetail.value.name_zh || '';
         detailDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function saveNameZh() {
+      try {
+        await api(`/products/${productDetail.value.id}`, { method: 'PATCH', body: { name_zh: nameZhDraft.value } });
+        productDetail.value.name_zh = nameZhDraft.value;
+        ElMessage.success('中文名已保存');
+        await loadProducts();
       } catch (e) { ElMessage.error(e.message); }
     }
 
@@ -634,6 +682,7 @@ const App = {
       products, productTotal, productLoading, productSearch, productPage, productPageSize,
       taiji, taijiSaving, taijiForm, taijiModels,
       wb, wbProducts, wbTemplates, wbSelected, wbLoading, wbBatch, wbOutputs,
+      wbTemplateVersions, promptPreview, previewDialog, previewLoading,
       tplDialog, tplForm, outputs, outputsLoading,
       reviews, reviewsLoading, reviewTab, rejectDialog, rejectTarget, rejectReason,
       resultSelected, exporting, includeDiscarded, compareDialog, compareOutput,
@@ -641,13 +690,14 @@ const App = {
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
       logTab, syncLogs, apiLogs, auditLogs, logsLoading,
       uploadJobs, uploadJobDetail, uploadJobDialog, batchDialog, batchDetail,
-      syncing, productDetail, detailDialog,
+      syncing, productDetail, detailDialog, nameZhDraft,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
-      loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
+      loadProducts, syncProducts, openProduct, saveNameZh, loadTaiji, saveTaiji, refreshTaijiModels,
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
+      onTemplateChange, previewPrompts, cancelBatch,
       loadReviews, openApprove, submitApprove, openReject, submitReject, onResultSelection, exportZip,
       openCompare, toggleFavorite, toggleDiscard,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
@@ -839,8 +889,11 @@ const App = {
                   </el-form-item>
                   <el-form-item label="提示词模板">
                     <div style="display:flex;gap:8px;width:100%;">
-                      <el-select v-model="wb.templateVersionId" clearable placeholder="可选：使用模板" style="flex:1">
+                      <el-select v-model="wb.templateId" clearable placeholder="可选：使用模板" style="flex:1" @change="onTemplateChange">
                         <el-option v-for="t in wbTemplates" :key="t.id" :label="t.name + '（v' + t.latest_version + '）'" :value="t.id" />
+                      </el-select>
+                      <el-select v-if="wbTemplateVersions.length" v-model="wb.templateVersionId" style="width:110px">
+                        <el-option v-for="v in wbTemplateVersions" :key="v.id" :label="'v' + v.version_no" :value="v.id" />
                       </el-select>
                       <el-button @click="tplDialog = true">新建模板</el-button>
                     </div>
@@ -853,6 +906,7 @@ const App = {
                     <span class="muted" style="margin-left:10px;">不调用真实太极 API，仅验证流程（开发/测试用）</span>
                   </el-form-item>
                   <el-form-item>
+                    <el-button :loading="previewLoading" @click="previewPrompts">预览提示词</el-button>
                     <el-button type="primary" :loading="wbLoading" @click="generateImages">开始生成（{{ wbSelected.length }} 个商品）</el-button>
                   </el-form-item>
                 </el-form>
@@ -861,6 +915,8 @@ const App = {
                   <el-alert :title="'批次 #' + wbBatch.id + ' · ' + wbBatch.status" :type="wbBatch.status === 'succeeded' ? 'success' : 'warning'" :closable="false" />
                   <el-button v-if="wbBatch.status === 'failed' || wbBatch.status === 'partially_succeeded'"
                     size="small" type="warning" style="margin-top:8px;" @click="retryFailed">重试失败子任务</el-button>
+                  <el-button v-if="['queued','running','cancel_requested'].includes(wbBatch.status)"
+                    size="small" type="danger" style="margin-top:8px;" @click="cancelBatch">取消批次</el-button>
                   <el-button size="small" style="margin-top:8px;" @click="openBatchDetail">查看批次详情</el-button>
                 </div>
                 <div v-if="wbOutputs.length" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;">
@@ -1162,6 +1218,12 @@ const App = {
                 <el-descriptions-item label="Offer ID">{{ productDetail.offer_id }}</el-descriptions-item>
                 <el-descriptions-item label="SKU">{{ productDetail.sku }}</el-descriptions-item>
                 <el-descriptions-item label="商品名称" :span="2">{{ productDetail.name_ru }}</el-descriptions-item>
+                <el-descriptions-item label="中文名" :span="2">
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <el-input v-model="nameZhDraft" placeholder="运营维护的中文名称" style="max-width:320px;" />
+                    <el-button size="small" type="primary" @click="saveNameZh">保存</el-button>
+                  </div>
+                </el-descriptions-item>
                 <el-descriptions-item label="状态">{{ productDetail.status }}</el-descriptions-item>
                 <el-descriptions-item label="后台价格">{{ productDetail.price }} {{ productDetail.currency }}</el-descriptions-item>
                 <el-descriptions-item label="创建时间">{{ productDetail.created_at }}</el-descriptions-item>
@@ -1434,6 +1496,17 @@ const App = {
     </template>
   </el-dialog>
 
+
+  <el-dialog v-model="previewDialog" title="提示词预览（不会生成图片）" width="820px">
+    <div v-for="(item, i) in promptPreview" :key="i" style="margin-bottom:14px;">
+      <div class="muted" style="margin-bottom:4px;">{{ item.offer_id }} · {{ item.name_ru }}</div>
+      <pre style="background:#f7f9fc;border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;max-height:180px;overflow:auto;">{{ item.prompt }}</pre>
+      <div v-if="item.missing_variables && item.missing_variables.length" class="muted">
+        缺失变量：{{ item.missing_variables.join('、') }}
+      </div>
+    </div>
+    <el-empty v-if="!promptPreview || !promptPreview.length" description="暂无预览" :image-size="70" />
+  </el-dialog>
   `,
 };
 

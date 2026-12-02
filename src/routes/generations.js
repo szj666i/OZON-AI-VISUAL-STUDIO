@@ -1,6 +1,7 @@
 import { createBatch, getBatch } from '../services/generation-batch.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
-import { retryFailedBatchTasks } from '../services/generation-retry.js';
+import { cancelBatch, retryFailedBatchTasks } from '../services/generation-retry.js';
+import { previewPrompts } from '../services/prompt-preview.js';
 import { recordAudit } from '../services/audit.js';
 
 async function defaultStore(ctx) {
@@ -69,6 +70,32 @@ export function registerGenerationRoutes(router) {
         })),
       },
     };
+  });
+
+  router.post('/api/v1/generations/preview', async (ctx) => {
+    const b = ctx.body || {};
+    const storeId = b.store_id ? Number(b.store_id) : await defaultStore(ctx);
+    if (ctx.user.role !== 'admin' && !ctx.user.storeIds?.includes(storeId)) throw forbidden('无权访问该店铺');
+    const data = await previewPrompts(ctx.db, {
+      storeId,
+      productIds: (b.product_ids || []).map(Number),
+      imageType: b.image_type,
+      templateVersionId: b.template_version_id || null,
+      operatorPrompt: b.operator_prompt || '',
+    });
+    return { body: data };
+  });
+
+  router.post('/api/v1/generations/:id/cancel', async (ctx) => {
+    const batch = await ctx.db.get('SELECT * FROM generation_batches WHERE id = ?', [Number(ctx.params.id)]);
+    if (!batch) throw notFound('批次不存在');
+    if (ctx.user.role !== 'admin' && !ctx.user.storeIds?.includes(batch.store_id)) throw forbidden('无权访问该批次');
+    const result = await cancelBatch(ctx.db, batch.id);
+    await recordAudit(ctx.db, {
+      storeId: batch.store_id, actorId: ctx.user.id, action: 'generation.cancel',
+      entityType: 'generation_batch', entityId: String(batch.id), requestId: ctx.requestId,
+    });
+    return { body: result };
   });
 
   router.post('/api/v1/generations/:id/retry-failed', async (ctx) => {

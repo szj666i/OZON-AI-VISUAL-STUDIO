@@ -31,6 +31,20 @@ export function registerProductRoutes(router) {
     return { body: { ...data, store_id: storeId } };
   });
 
+  router.patch('/api/v1/products/:id', async (ctx) => {
+    const storeId = await resolveStore(ctx, ctx.query.get('store_id'));
+    const nameZh = String(ctx.body?.name_zh ?? '').trim();
+    const row = await ctx.db.get('SELECT id FROM products WHERE id = ? AND store_id = ?', [Number(ctx.params.id), storeId]);
+    if (!row) throw notFound('商品不存在');
+    await ctx.db.run('UPDATE products SET name_zh = ?, updated_at = ? WHERE id = ?',
+      [nameZh || null, new Date().toISOString(), row.id]);
+    await recordAudit(ctx.db, {
+      storeId, actorId: ctx.user.id, action: 'product.update_name_zh',
+      entityType: 'product', entityId: String(row.id), requestId: ctx.requestId,
+    });
+    return { body: { id: row.id, name_zh: nameZh || null } };
+  });
+
   router.get('/api/v1/products/:id', async (ctx) => {
     const storeId = await resolveStore(ctx, ctx.query.get('store_id'));
     return { body: { product: await getProduct(ctx.db, storeId, Number(ctx.params.id)) } };
