@@ -65,8 +65,11 @@ export async function listReviewQueue(db, { storeId = null, status = 'pending', 
 
 export async function reviewHistory(db, outputId) {
   return db.all(
-    `SELECT d.decision, d.reason, d.reviewed_at, u.display_name AS reviewer
+    `SELECT d.decision, d.reason, d.checklist_json, d.reviewed_at, u.display_name AS reviewer
        FROM review_decisions d LEFT JOIN users u ON u.id = d.reviewer_id
       WHERE d.output_id = ? ORDER BY d.id DESC`, [outputId],
-  );
+  ).then((rows) => rows.map((r) => ({
+    ...r,
+    checklist: r.checklist_json ? JSON.parse(r.checklist_json) : null,
+  })));
 }

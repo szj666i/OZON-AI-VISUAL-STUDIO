@@ -90,9 +90,10 @@ export function registerGenerationRoutes(router) {
     const params = [];
     if (ctx.query.get('product_id')) { where.push('o.product_id = ?'); params.push(Number(ctx.query.get('product_id'))); }
     if (ctx.query.get('review_status')) { where.push('o.review_status = ?'); params.push(ctx.query.get('review_status')); }
+    if (ctx.query.get('include_discarded') !== '1') where.push('o.is_discarded = 0');
     const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const rows = await ctx.db.all(
-      `SELECT o.*, p.name_ru, p.offer_id, p.store_id
+      `SELECT o.*, p.name_ru, p.offer_id, p.store_id, p.images_json
          FROM generation_outputs o
          JOIN products p ON p.id = o.product_id
          ${clause} ORDER BY o.id DESC LIMIT ?`, [...params, limit],
@@ -105,7 +106,9 @@ export function registerGenerationRoutes(router) {
         items: rows.map((o) => ({
           id: o.id, product_id: o.product_id, offer_id: o.offer_id, name_ru: o.name_ru,
           review_status: o.review_status, upload_status: o.upload_status,
+          is_favorite: Boolean(o.is_favorite), is_discarded: Boolean(o.is_discarded),
           url: o.asset_id ? `/api/v1/assets/${o.asset_id}/content` : null,
+          original_image: (() => { try { return JSON.parse(o.images_json || '[]')[0] || null; } catch { return null; } })(),
           created_at: o.created_at,
         })),
       },

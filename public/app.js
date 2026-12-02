@@ -59,6 +59,12 @@ const App = {
     const tplForm = reactive({ name: '', image_type: 'main_image', text: '为 {{product_name_ru}} 生成{{image_type}}。\n属性：{{product_attributes}}\n运营要求：{{operator_prompt}}' });
     const outputs = ref([]);
     const outputsLoading = ref(false);
+    const includeDiscarded = ref(false);
+    const compareDialog = ref(false);
+    const compareOutput = ref(null);
+    const approveDialog = ref(false);
+    const approveTarget = ref(null);
+    const checklist = reactive({ subject: true, ratio: true, color: true, text: true, selling: true });
     const reviews = ref([]);
     const reviewsLoading = ref(false);
     const reviewTab = ref('pending');
@@ -282,6 +288,46 @@ const App = {
       } catch (e) { ElMessage.error(e.message); }
     }
 
+    async function openCompare(row) {
+      compareOutput.value = row;
+      compareDialog.value = true;
+      try {
+        const detail = await api(`/outputs/${row.id}`);
+        compareOutput.value = detail.output;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function toggleFavorite(row) {
+      try {
+        await api(`/outputs/${row.id}/flags`, { method: 'POST', body: { favorite: !row.is_favorite } });
+        await loadOutputs();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function toggleDiscard(row) {
+      try {
+        await api(`/outputs/${row.id}/flags`, { method: 'POST', body: { discarded: !row.is_discarded } });
+        await loadOutputs();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function openApprove(row) {
+      approveTarget.value = row;
+      Object.assign(checklist, { subject: true, ratio: true, color: true, text: true, selling: true });
+      approveDialog.value = true;
+    }
+
+    async function submitApprove() {
+      try {
+        await api(`/outputs/${approveTarget.value.id}/review`, {
+          method: 'POST', body: { decision: 'approved', checklist: { ...checklist } },
+        });
+        ElMessage.success('已通过');
+        approveDialog.value = false;
+        await loadReviews();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
     async function loadReviews() {
       reviewsLoading.value = true;
       try {
@@ -291,17 +337,10 @@ const App = {
       finally { reviewsLoading.value = false; }
     }
 
-    async function approveReview(row) {
-      try {
-        await api(`/outputs/${row.id}/review`, { method: 'POST', body: { decision: 'approved' } });
-        ElMessage.success('已通过');
-        await loadReviews();
-      } catch (e) { ElMessage.error(e.message); }
-    }
-
     function openReject(row) {
       rejectTarget.value = row;
       rejectReason.value = '';
+      Object.assign(checklist, { subject: true, ratio: true, color: true, text: true, selling: true });
       rejectDialog.value = true;
     }
 
@@ -309,7 +348,7 @@ const App = {
       if (!rejectReason.value.trim()) { ElMessage.warning('请填写驳回理由'); return; }
       try {
         await api(`/outputs/${rejectTarget.value.id}/review`, {
-          method: 'POST', body: { decision: 'rejected', reason: rejectReason.value },
+          method: 'POST', body: { decision: 'rejected', reason: rejectReason.value, checklist: { ...checklist } },
         });
         ElMessage.success('已驳回');
         rejectDialog.value = false;
@@ -572,7 +611,8 @@ const App = {
       wb, wbProducts, wbTemplates, wbSelected, wbLoading, wbBatch, wbOutputs,
       tplDialog, tplForm, outputs, outputsLoading,
       reviews, reviewsLoading, reviewTab, rejectDialog, rejectTarget, rejectReason,
-      resultSelected, exporting,
+      resultSelected, exporting, includeDiscarded, compareDialog, compareOutput,
+      approveDialog, approveTarget, checklist,
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
       logTab, syncLogs, apiLogs, auditLogs, logsLoading,
       syncing, productDetail, detailDialog,
@@ -582,7 +622,8 @@ const App = {
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
       loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
-      loadReviews, approveReview, openReject, submitReject, onResultSelection, exportZip,
+      loadReviews, openApprove, submitApprove, openReject, submitReject, onResultSelection, exportZip,
+      openCompare, toggleFavorite, toggleDiscard,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
       loadLogs, retryFailed,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
@@ -924,7 +965,7 @@ const App = {
               <el-table-column label="操作" width="170" fixed="right">
                 <template #default="{ row }">
                   <template v-if="row.review_status === 'pending'">
-                    <el-button link type="success" @click="approveReview(row)">通过</el-button>
+                    <el-button link type="success" @click="openApprove(row)">通过</el-button>
                     <el-button link type="danger" @click="openReject(row)">驳回</el-button>
                   </template>
                   <span v-else class="muted">—</span>
@@ -933,14 +974,38 @@ const App = {
             </el-table>
           </div>
 
-          <el-dialog v-model="rejectDialog" title="驳回图片" width="480px">
+          <el-dialog v-model="rejectDialog" title="驳回图片" width="500px">
             <p class="muted" style="margin-top:0;">Offer ID：{{ rejectTarget?.offer_id }}</p>
+            <div style="margin-bottom:10px;">
+              <el-checkbox v-model="checklist.subject">主体真实</el-checkbox>
+              <el-checkbox v-model="checklist.ratio">比例结构</el-checkbox>
+              <el-checkbox v-model="checklist.color">颜色材质</el-checkbox>
+              <el-checkbox v-model="checklist.text">文字准确</el-checkbox>
+              <el-checkbox v-model="checklist.selling">卖点可证</el-checkbox>
+            </div>
             <el-input v-model="rejectReason" type="textarea" :rows="3" placeholder="请填写驳回理由，例如：主体比例失真 / 颜色偏差 / 出现未证实卖点" />
             <template #footer>
               <el-button @click="rejectDialog = false">取消</el-button>
               <el-button type="danger" @click="submitReject">确认驳回</el-button>
             </template>
           </el-dialog>
+
+          <el-dialog v-model="approveDialog" title="审核通过" width="500px">
+            <p class="muted" style="margin-top:0;">Offer ID：{{ approveTarget?.offer_id }}，请逐项确认：</p>
+            <div>
+              <el-checkbox v-model="checklist.subject">主体真实</el-checkbox>
+              <el-checkbox v-model="checklist.ratio">比例结构</el-checkbox>
+              <el-checkbox v-model="checklist.color">颜色材质</el-checkbox>
+              <el-checkbox v-model="checklist.text">文字准确</el-checkbox>
+              <el-checkbox v-model="checklist.selling">卖点可证</el-checkbox>
+            </div>
+            <template #footer>
+              <el-button @click="approveDialog = false">取消</el-button>
+              <el-button type="success" @click="submitApprove">确认通过</el-button>
+            </template>
+          </el-dialog>
+
+
         </div>
 
         <!-- 生成结果库 -->
@@ -952,6 +1017,7 @@ const App = {
                 <span class="muted">勾选后可批量导出 ZIP；单张可下载原图。点击图片放大预览。</span>
               </div>
               <div class="row-gap">
+                <el-switch v-model="includeDiscarded" active-text="显示已废弃" @change="loadOutputs" />
                 <el-button type="primary" :loading="exporting" :disabled="!resultSelected.length" @click="exportZip">
                   批量下载 ZIP（{{ resultSelected.length }}）
                 </el-button>
@@ -971,9 +1037,12 @@ const App = {
               <el-table-column prop="review_status" label="审核" width="100" />
               <el-table-column prop="upload_status" label="回传" width="90" />
               <el-table-column prop="created_at" label="生成时间" width="180" />
-              <el-table-column label="操作" width="110" fixed="right">
+              <el-table-column label="操作" width="230">
                 <template #default="{ row }">
-                  <a :href="'/api/v1/outputs/' + row.id + '/download'" style="color:#2f5597;font-size:13px;">下载</a>
+                  <el-button link type="primary" @click="openCompare(row)">对比</el-button>
+                  <a :href="'/api/v1/outputs/' + row.id + '/download'" style="color:#2f5597;font-size:13px;margin:0 8px;">下载</a>
+                  <el-button link :type="row.is_favorite ? 'warning' : 'info'" @click="toggleFavorite(row)">{{ row.is_favorite ? '已收藏' : '收藏' }}</el-button>
+                  <el-button link type="danger" @click="toggleDiscard(row)">{{ row.is_discarded ? '恢复' : '废弃' }}</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -1239,6 +1308,25 @@ const App = {
       </el-main>
     </el-container>
   </el-container>
+
+  <el-dialog v-model="compareDialog" title="原图对比" width="820px">
+    <div v-if="compareOutput" style="display:flex;gap:16px;">
+      <div style="flex:1;">
+        <div class="muted" style="margin-bottom:6px;">Ozon 原图</div>
+        <el-image v-if="compareOutput.original_image" :src="compareOutput.original_image" fit="contain"
+          style="width:100%;height:360px;background:#f5f7fb;border-radius:8px;"
+          :preview-src-list="[compareOutput.original_image]" preview-teleported />
+        <el-empty v-else description="无原图" :image-size="80" />
+      </div>
+      <div style="flex:1;">
+        <div class="muted" style="margin-bottom:6px;">生成结果</div>
+        <el-image v-if="compareOutput.url" :src="compareOutput.url" fit="contain"
+          style="width:100%;height:360px;background:#f5f7fb;border-radius:8px;"
+          :preview-src-list="[compareOutput.url]" preview-teleported />
+      </div>
+    </div>
+    <div v-if="compareOutput" class="muted" style="margin-top:10px;">提示词快照：{{ compareOutput.prompt }}</div>
+  </el-dialog>
   `,
 };
 

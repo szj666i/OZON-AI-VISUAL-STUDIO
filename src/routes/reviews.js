@@ -4,6 +4,7 @@ import { assetFullPath } from '../services/assets.js';
 import { createZip } from '../lib/zip.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { recordAudit } from '../services/audit.js';
+import { getOutputDetail, setOutputFlags } from '../services/output-flags.js';
 
 function checkStore(ctx, storeId) {
   if (ctx.user.role === 'admin') return;
@@ -34,6 +35,24 @@ export function registerReviewRoutes(router) {
       storeId: output.store_id, actorId: ctx.user.id, action: 'output.review',
       entityType: 'generation_output', entityId: String(output.id), requestId: ctx.requestId,
       details: { decision: ctx.body?.decision },
+    });
+    return { body: r };
+  });
+
+  router.get('/api/v1/outputs/:id', async (ctx) => {
+    const output = await getOutputWithStore(ctx.db, Number(ctx.params.id));
+    checkStore(ctx, output.store_id);
+    return { body: { output: await getOutputDetail(ctx.db, output.id) } };
+  });
+
+  router.post('/api/v1/outputs/:id/flags', async (ctx) => {
+    const output = await getOutputWithStore(ctx.db, Number(ctx.params.id));
+    checkStore(ctx, output.store_id);
+    const r = await setOutputFlags(ctx.db, output.id, ctx.body || {});
+    await recordAudit(ctx.db, {
+      storeId: output.store_id, actorId: ctx.user.id, action: 'output.flags',
+      entityType: 'generation_output', entityId: String(output.id), requestId: ctx.requestId,
+      details: ctx.body,
     });
     return { body: r };
   });
