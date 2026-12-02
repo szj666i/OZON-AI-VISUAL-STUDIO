@@ -1,0 +1,107 @@
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { Router } from './lib/router.js';
+import { authenticate } from './services/auth.js';
+import { registerAuthRoutes } from './routes/auth.js';
+import { registerStoreRoutes } from './routes/stores.js';
+import { registerSystemRoutes } from './routes/system.js';
+import {
+  applySecurityHeaders, parseCookies, readJson, sendError, sendJson,
+} from './lib/http.js';
+import { AppError, notFound, unauthorized, forbidden } from './lib/errors.js';
+import { serveStatic } from './lib/static.js';
+
+const MUTATING = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+export function createApp({ db, config, logger, startedAt = Date.now() }) {
+  const router = new Router();
+  registerSystemRoutes(router, { db, startedAt });
+  registerAuthRoutes(router);
+  registerStoreRoutes(router);
+
+  return async function handle(req, res) {
+    const requestId = crypto.randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+    applySecurityHeaders(res);
+    res.setHeader('Content-Security-Policy', CSP);
+
+    let url;
+    try {
+      url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    } catch {
+      sendError(res, new AppError('非法请求地址', { status: 400, code: 'bad_request' }), requestId);
+      return;
+    }
+
+    try {
+      if (!url.pathname.startsWith('/api/')) {
+        if (serveStatic(req, res, config.publicDir, url.pathname)) return;
+        if (req.method === 'GET' && serveStatic(req, res, config.publicDir, '/index.html')) return;
+        throw notFound('页面不存在');
+      }
+
+      const found = router.match(req.method, url.pathname);
+      if (!found) throw notFound('接口不存在');
+      const { route, params } = found;
+
+      const token = parseCookies(req).sid;
+      const auth = route.options?.public ? null : await authenticate(db, token);
+      if (!route.options?.public && !auth) throw unauthorized();
+
+      if (auth && MUTATING.has(req.method)) {
+        const csrf = req.headers['x-csrf-token'];
+        if (!csrf || csrf !== auth.session.csrf) {
+          throw forbidden('CSRF 校验失败，请刷新页面后重试');
+        }
+      }
+
+      const body = MUTATING.has(req.method) ? await readJson(req, config.bodyLimitBytes) : {};
+
+      const ctx = {
+        db, config, logger, req, res, requestId, params, body,
+        query: url.searchParams,
+        token,
+        user: auth?.user || null,
+        session: auth?.session || null,
+        ip: req.socket?.remoteAddress || '',
+        secret: config.appSecret,
+      };
+
+      const result = await route.handler(ctx);
+      if (res.writableEnded) return;
+
+      if (result && typeof result === 'object' && ('body' in result || 'status' in result)) {
+        sendJson(res, result.status || 200, result.body ?? { ok: true });
+      } else {
+        sendJson(res, 200, result ?? { ok: true });
+      }
+    } catch (err) {
+      const status = err instanceof AppError ? err.status : 500;
+      logger.error?.('request failed', {
+        requestId, method: req.method, path: url.pathname, status,
+        message: err.message,
+      });
+      if (!res.headersSent) sendError(res, err, requestId);
+      else res.end();
+    }
+  };
+}
+
+export function contentSecurityPolicy() {
+  return CSP;
+}
+
+export function staticDirFor(config) {
+  return path.join(config.root, 'public');
+}

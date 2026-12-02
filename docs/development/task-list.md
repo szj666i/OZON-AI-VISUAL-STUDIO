@@ -189,3 +189,20 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - [ ] 完成高优先级业务决策；用户审核方案并另行授权代码开发。
 
 详见 `docs/development/next-steps.md`。
+
+
+## Phase 1 · 基础工程（2026-12-02 启动）
+
+授权依据：`docs/development/desktop-agent-takeover.md`。分支：`feature/ai-image-workbench`。
+
+- [x] 原生 Node HTTP 服务、自写路由、统一错误与安全响应头。
+- [x] SQLite 迁移框架（schema_migrations + 版本化 SQL），DB Worker Thread 隔离同步访问。
+- [x] 用户登录、scrypt 密码哈希、会话 Cookie、CSRF 校验、admin/operator/viewer 角色表。
+- [x] 店铺管理：新增店铺、AES-256-GCM 加密保存 Client-Id/Api-Key、连接测试（/v1/roles）。
+- [x] 审计日志表与登录/店铺操作记录。
+- [x] 持久任务队列表结构（task_jobs/task_attempts），Worker 执行器待接入。
+- [x] Vue 3 + Element Plus + ECharts UMD 本地资源、登录页、布局、总览与店铺页。
+- [x] 单元与接口测试 17 项通过（node:test）。
+- [ ] 任务队列 Worker 执行器与租约恢复。
+- [ ] 用户管理页面与密码修改。
+- [ ] 私有文件存储与静态资源权限校验。

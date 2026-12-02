@@ -28,6 +28,18 @@
 
 所有实质性的需求、技术、数据库、决策、任务、范围和进度变化都应同步到对应文档并提交 Git。
 
+## 本地开发快速开始（Phase 1）
+
+```bash
+npm start          # 启动本地服务（默认 http://127.0.0.1:8790）
+npm test           # 运行单元/接口测试
+npm run migrate    # 查看/执行数据库迁移
+```
+
+首次启动会创建初始管理员（默认 `admin / admin123`，可用 `.env` 覆盖），数据库位于 `data/app.db`，私有文件目录为 `storage/`。复制 `.env.example` 为 `.env` 并设置 `APP_SECRET`，否则重启后会话与已加密凭证会失效。
+
+本机实测运行时为 Node 24.14.0、内置 SQLite 3.51.2，与方案讨论中的 24.22.3 / 3.54.1 存在差异，详见 `docs/development/desktop-agent-takeover.md`。
+
 ## 当前唯一开发范围：AI 图像工作台
 
 1. Ozon 店铺接入：当前一个店铺，架构预留未来多店铺。

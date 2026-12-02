@@ -18,3 +18,7 @@ generated/
 .DS_Store
 .idea/
 .vscode/
+
+# Local database
+/data/
+node_modules/

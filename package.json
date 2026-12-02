@@ -1,0 +1,16 @@
+{
+  "name": "ozon-ai-visual-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ozon 智图工坊 / OZON AI VISUAL STUDIO — AI 图像工作台",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test --test-isolation=none tests/crypto.test.js tests/db.test.js tests/api.test.js",
+    "migrate": "node --env-file-if-exists=.env src/db/migrate-cli.js"
+  }
+}
