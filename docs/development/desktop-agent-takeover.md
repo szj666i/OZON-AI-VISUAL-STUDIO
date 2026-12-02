@@ -193,3 +193,11 @@ Phase 2 收尾（本轮）：
 - 商品中文名 `PATCH /products/:id` 与详情页编辑。
 - 模板版本下拉选择。
 - 测试累计 68 项通过。
+
+
+## 18. PR 交付（2026-12-02）
+
+- 已创建 PR #3：https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/3
+- 目标分支：`docs/assistant-plan-completion`（不合并 main）
+- 内容：Phase 1–7 实现 + 文档 + 68 项测试
+- 后续真实联调仍待用户授权。

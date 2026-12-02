@@ -9,6 +9,7 @@
 | 基线 | `docs/assistant-plan-completion` @ `bd8e82b` |
 | 测试 | `npm test` 68 项通过 |
 | 运行 | `npm start` → `http://127.0.0.1:8790` |
+| PR | [#3 feat: AI 图像工作台 Phase 1–7](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/3)（基于 `docs/assistant-plan-completion`，未合并） |
 | 文档 | `docs/operations/runbook.md`、`docs/operations/security-review.md`、`docs/testing/acceptance-status.md` |
 
 ## 2. 分阶段交付
@@ -67,5 +68,5 @@ npm run healthcheck
 - [x] 代码已推送开发分支
 - [x] 测试全绿
 - [x] 文档同步（任务清单、决策、交接记录、验收状态、运维/安全）
-- [ ] PR 审阅与合并（等待用户）
+- [x] 已创建 PR #3（等待用户审阅，不合并）
 - [ ] 真实 API 联调（等待凭证/授权）
