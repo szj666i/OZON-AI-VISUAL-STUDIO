@@ -113,3 +113,5 @@
 | D-040 | 阶段顺序 | 按接管指令 Phase 0–7 推进，每阶段测试、更新知识库、提交并推送 | 已确认 |
 
 接管记录：`docs/development/desktop-agent-takeover.md`。
+
+| D-041 | 前端模板编译与 CSP | 项目要求不使用打包体系，Vue UMD 运行时编译依赖 `new Function`；CSP 暂允许 `'unsafe-eval'`，页面不插入用户 HTML，后续可改预编译 render 函数收紧 | 已确认（开发实现） |

@@ -67,8 +67,8 @@ const App = {
     }
 
     async function afterLogin() {
-      if (route.value === '/stores') await loadStores();
-      if (route.value === '/dashboard') await loadHealth();
+      await loadHealth();
+      await loadStores();
     }
 
     async function doLogin() {
@@ -202,7 +202,7 @@ const App = {
       <el-header class="header-bar" height="60px">
         <div class="header-title">{{ current.title }}</div>
         <div class="header-right">
-          <span class="muted">{{ user.display_name }}（{{ user.role === 'admin' ? '管理员' : user.role }}）</span>
+          <span class="muted">{{ user.display_name }}（{{ user.username }}）</span>
           <el-button text @click="doLogout">退出登录</el-button>
         </div>
       </el-header>

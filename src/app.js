@@ -12,9 +12,13 @@ import { AppError, notFound, unauthorized, forbidden } from './lib/errors.js';
 import { serveStatic } from './lib/static.js';
 
 const MUTATING = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+
+// 说明：前端使用 Vue UMD + 运行时模板编译（项目要求不引入打包体系），
+// Vue 编译器依赖 new Function，因此 CSP 需允许 'unsafe-eval'。
+// 页面不插入任何用户 HTML，所有插值由 Vue 转义；后续可改为预编译 render 函数以收紧 CSP。
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

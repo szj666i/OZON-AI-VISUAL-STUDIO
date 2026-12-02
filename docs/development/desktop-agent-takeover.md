@@ -61,3 +61,23 @@ Phase 0 接管与环境检查 → Phase 1 基础工程 → Phase 2 Ozon 商品�
 | B-04 | Ozon 图片 V2 完整 Schema/360 图 | 回传模块实现前专项核验，未确认前禁用真实回传 |
 | B-05 | B/C 选项原文、库存口径、中文名来源 | 按保守默认实现，标记待确认 |
 | B-06 | 生产部署环境 | 仅本地开发与测试，不做生产部署 |
+
+
+## 7. Phase 1 交付状态（2026-12-02）
+
+分支 `feature/ai-image-workbench`，首个提交 `4d2a281`。
+
+已交付：
+
+- 原生 Node HTTP 服务（`src/server.js`、`src/app.js`），自写路由、统一错误响应、CSP 与安全响应头、请求 ID。
+- SQLite 迁移框架（`schema_migrations` + `001_init.sql`），DB Worker Thread 承载 `node:sqlite` 同步访问。
+- 登录（scrypt）、会话 Cookie（仅存 token 哈希）、CSRF 双校验、admin/operator/viewer 角色表、店铺归属表。
+- 店铺管理：AES-256-GCM 加密 Client-Id/Api-Key，`POST /v1/roles` 真实连接测试（主店返回 42 个角色），审计日志。
+- 持久任务队列表结构（task_jobs/task_attempts），执行器待 Phase 1 收尾接入。
+- Vue 3.5 + Element Plus 2.9 + ECharts 5.5 UMD 本地资源（`public/vendor/`），登录页、布局、总览、店铺页。
+- `node:test` 测试 17 项全部通过（crypto / database / API）。
+- 浏览器验收：登录成功、总览数据正确、店铺页显示主店连接正常。
+
+已知技术决策：当前前端使用 Vue UMD 运行时模板编译（不引入打包体系），CSP 需允许 `'unsafe-eval'`；页面不插入用户 HTML，后续可改为预编译 render 函数收紧 CSP。
+
+未完成（下一轮）：任务队列 Worker 执行器与租约恢复、用户/密码管理页面、私有文件存储接口、商品同步（Phase 2）。
