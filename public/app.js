@@ -36,6 +36,15 @@ const App = {
     const userDialog = ref(false);
     const userSaving = ref(false);
     const userForm = reactive({ username: '', display_name: '', password: '', role: 'operator' });
+    const products = ref([]);
+    const productTotal = ref(0);
+    const productLoading = ref(false);
+    const productSearch = ref('');
+    const productPage = ref(1);
+    const productPageSize = ref(20);
+    const syncing = ref(false);
+    const productDetail = ref(null);
+    const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
     const newPassword = ref('');
@@ -79,6 +88,7 @@ const App = {
     async function afterLogin() {
       await loadHealth();
       await loadStores();
+      if (route.value === '/products') await loadProducts();
       if (route.value === '/tasks') await loadTasks();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
@@ -103,6 +113,54 @@ const App = {
     async function retryTask(row) {
       try { await api(`/tasks/${row.id}/retry`, { method: 'POST' }); ElMessage.success('已重新排队'); await loadTasks(); }
       catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadProducts() {
+      productLoading.value = true;
+      try {
+        const q = new URLSearchParams({
+          search: productSearch.value,
+          limit: String(productPageSize.value),
+          offset: String((productPage.value - 1) * productPageSize.value),
+        });
+        const data = await api('/products?' + q.toString());
+        products.value = data.items || [];
+        productTotal.value = data.total || 0;
+      } catch (e) {
+        ElMessage.error(e.message);
+      } finally {
+        productLoading.value = false;
+      }
+    }
+
+    async function syncProducts() {
+      syncing.value = true;
+      try {
+        const r = await api('/products/sync', { method: 'POST' });
+        const taskId = r.task_id;
+        ElMessage.success(`同步任务已创建（#${taskId}）`);
+        for (let i = 0; i < 60; i += 1) {
+          await new Promise((res) => setTimeout(res, 1500));
+          const t = await api(`/tasks/${taskId}`);
+          if (['succeeded', 'failed', 'cancelled'].includes(t.task.status)) {
+            if (t.task.status === 'succeeded') ElMessage.success('商品同步完成');
+            else ElMessage.error('同步失败：' + (t.task.last_error?.message || t.task.status));
+            break;
+          }
+        }
+        await loadProducts();
+      } catch (e) {
+        ElMessage.error(e.message);
+      } finally {
+        syncing.value = false;
+      }
+    }
+
+    async function openProduct(row) {
+      try {
+        productDetail.value = (await api(`/products/${row.id}`)).product;
+        detailDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
     }
 
     async function loadUsers() {
@@ -234,7 +292,7 @@ const App = {
     function go(index) { location.hash = '#' + index; }
 
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/products', '/workbench', '/results', '/reviews', '/uploads', '/logs'].includes(route.value));
+    const isPlaceholder = computed(() => ['/workbench', '/results', '/reviews', '/uploads', '/logs'].includes(route.value));
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -247,10 +305,13 @@ const App = {
       user, csrf, loading, route, loginForm, loggingIn,
       stores, storesLoading, storeDialog, storeForm, storeSaving,
       health, tasks, tasksLoading, users, userDialog, userSaving, userForm,
+      products, productTotal, productLoading, productSearch, productPage, productPageSize,
+      syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
+      loadProducts, syncProducts, openProduct,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -366,6 +427,80 @@ const App = {
           </el-dialog>
         </div>
 
+
+
+        <!-- 商品管理 -->
+        <div v-else-if="route === '/products'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h3 style="margin:0 0 4px;">商品管理</h3>
+                <span class="muted">数据来自本地 SQLite；点击“同步商品”创建后台任务，从 Ozon 拉取商品并覆盖更新。</span>
+              </div>
+              <div class="row-gap">
+                <el-input v-model="productSearch" placeholder="Offer ID / SKU / 俄文名称" clearable style="width:240px" @keyup.enter="productPage = 1; loadProducts()" />
+                <el-button @click="productPage = 1; loadProducts()">搜索</el-button>
+                <el-button type="primary" :loading="syncing" @click="syncProducts">同步商品</el-button>
+              </div>
+            </div>
+
+            <el-table :data="products" v-loading="productLoading" empty-text="本地暂无商品，请先点击“同步商品”">
+              <el-table-column label="图片" width="76">
+                <template #default="{ row }">
+                  <el-image v-if="row.image" :src="row.image" fit="cover" style="width:48px;height:48px;border-radius:6px;" :preview-src-list="[row.image]" preview-teleported />
+                  <span v-else class="muted">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="offer_id" label="Offer ID" width="170" show-overflow-tooltip />
+              <el-table-column prop="sku" label="SKU" width="120" />
+              <el-table-column prop="name_ru" label="商品名称（俄文）" min-width="280" show-overflow-tooltip />
+              <el-table-column label="状态" width="110">
+                <template #default="{ row }"><el-tag size="small" type="success">{{ row.status || '—' }}</el-tag></template>
+              </el-table-column>
+              <el-table-column label="后台价格" width="120">
+                <template #default="{ row }">{{ row.price ? row.price + ' ' + (row.currency || '') : '—' }}</template>
+              </el-table-column>
+              <el-table-column prop="created_at" label="创建时间" width="170">
+                <template #default="{ row }">{{ (row.created_at || '').slice(0, 10) || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="操作" width="90" fixed="right">
+                <template #default="{ row }"><el-button link type="primary" @click="openProduct(row)">详情</el-button></template>
+              </el-table-column>
+            </el-table>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+              <el-pagination
+                v-model:current-page="productPage"
+                v-model:page-size="productPageSize"
+                :total="productTotal"
+                :page-sizes="[20, 50, 100]"
+                layout="total, sizes, prev, pager, next"
+                @current-change="loadProducts"
+                @size-change="productPage = 1; loadProducts()" />
+            </div>
+          </div>
+
+          <el-dialog v-model="detailDialog" title="商品详情" width="760px">
+            <template v-if="productDetail">
+              <el-descriptions :column="2" border size="small">
+                <el-descriptions-item label="Offer ID">{{ productDetail.offer_id }}</el-descriptions-item>
+                <el-descriptions-item label="SKU">{{ productDetail.sku }}</el-descriptions-item>
+                <el-descriptions-item label="商品名称" :span="2">{{ productDetail.name_ru }}</el-descriptions-item>
+                <el-descriptions-item label="状态">{{ productDetail.status }}</el-descriptions-item>
+                <el-descriptions-item label="后台价格">{{ productDetail.price }} {{ productDetail.currency }}</el-descriptions-item>
+                <el-descriptions-item label="创建时间">{{ productDetail.created_at }}</el-descriptions-item>
+                <el-descriptions-item label="最近同步">{{ productDetail.last_synced_at }}</el-descriptions-item>
+              </el-descriptions>
+              <div style="margin-top:14px;">
+                <div class="muted" style="margin-bottom:8px;">商品图片（{{ (productDetail.images || []).length }} 张）</div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                  <el-image v-for="(img, idx) in productDetail.images" :key="idx" :src="img" fit="cover"
+                    style="width:112px;height:112px;border-radius:8px;" :preview-src-list="productDetail.images" :initial-index="idx" preview-teleported />
+                </div>
+              </div>
+            </template>
+          </el-dialog>
+        </div>
 
         <!-- 任务中心 -->
         <div v-else-if="route === '/tasks'">

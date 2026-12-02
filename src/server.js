@@ -4,6 +4,7 @@ import { createDb } from './db/client.js';
 import { ensureAdmin } from './services/auth.js';
 import { createApp } from './app.js';
 import { TaskRunner } from './services/tasks.js';
+import { runProductSync } from './services/products.js';
 import { logger } from './lib/logger.js';
 
 const startedAt = Date.now();
@@ -28,6 +29,7 @@ const runner = new TaskRunner({
   logger,
   handlers: {
     'system.echo': async (payload) => ({ echo: payload, at: new Date().toISOString() }),
+    'ozon.product_sync': async (payload) => runProductSync(db, config, { ...payload, logger }),
   },
 });
 await runner.recover();

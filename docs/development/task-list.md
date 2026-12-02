@@ -206,3 +206,17 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - [x] 任务队列 Worker 执行器与租约恢复（claim/heartbeat/retry/cancel/recover）。
 - [x] 用户管理页面、角色变更、停用与密码重置。
 - [x] 私有文件存储（assets 表 + 受控下载路由 + 图片嗅探/大小限制）。
+
+
+## Phase 2 · Ozon 商品接入（2026-12-02 启动）
+
+- [x] Ozon API Client：统一 Header、超时、429/5xx 有限重试、错误分类。
+- [x] 商品全量同步：/v3/product/list 游标分页 + /v3/product/info/list 批量详情，upsert 入库。
+- [x] products / sync_jobs 表（迁移 003），记录同步统计。
+- [x] 商品列表 API：搜索（Offer ID/SKU/名称）、分页、状态筛选。
+- [x] 商品详情 API：图片数组、价格、状态、原始 JSON。
+- [x] 商品管理页面：列表、图片预览、搜索、同步任务轮询、详情弹窗。
+- [x] 真实主店只读同步验证：1,521 个商品，10 秒完成，0 失败。
+- [ ] 商品属性 / 描述 / 库存 / 内容评级分项同步。
+- [ ] 单商品重新同步、商品中文名维护。
+- [ ] 商品详情展示简介/属性/规格。

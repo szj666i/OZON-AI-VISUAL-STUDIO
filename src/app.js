@@ -7,6 +7,7 @@ import { registerStoreRoutes } from './routes/stores.js';
 import { registerUserRoutes } from './routes/users.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerAssetRoutes } from './routes/assets.js';
+import { registerProductRoutes } from './routes/products.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
   applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
@@ -23,7 +24,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-ancestors 'none'",
@@ -39,6 +40,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
   registerUserRoutes(router);
   registerTaskRoutes(router);
   registerAssetRoutes(router);
+  registerProductRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();

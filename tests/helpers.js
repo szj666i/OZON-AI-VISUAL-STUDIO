@@ -46,7 +46,7 @@ export async function startTestServer(t) {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  return { base: `http://127.0.0.1:${port}`, db, server };
+  return { base: `http://127.0.0.1:${port}`, db, server, config };
 }
 
 export function client(base) {
