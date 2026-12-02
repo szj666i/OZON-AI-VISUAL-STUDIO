@@ -11,6 +11,7 @@ import { registerProductRoutes } from './routes/products.js';
 import { registerTaijiRoutes } from './routes/taiji.js';
 import { registerTemplateRoutes } from './routes/templates.js';
 import { registerGenerationRoutes } from './routes/generations.js';
+import { registerReviewRoutes } from './routes/reviews.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
   applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
@@ -47,6 +48,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
   registerTaijiRoutes(router);
   registerTemplateRoutes(router);
   registerGenerationRoutes(router);
+  registerReviewRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();

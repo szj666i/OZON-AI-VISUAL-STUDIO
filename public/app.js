@@ -59,6 +59,14 @@ const App = {
     const tplForm = reactive({ name: '', image_type: 'main_image', text: '为 {{product_name_ru}} 生成{{image_type}}。\n属性：{{product_attributes}}\n运营要求：{{operator_prompt}}' });
     const outputs = ref([]);
     const outputsLoading = ref(false);
+    const reviews = ref([]);
+    const reviewsLoading = ref(false);
+    const reviewTab = ref('pending');
+    const rejectDialog = ref(false);
+    const rejectTarget = ref(null);
+    const rejectReason = ref('');
+    const resultSelected = ref([]);
+    const exporting = ref(false);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -107,6 +115,7 @@ const App = {
       if (route.value === '/stores' && user.value?.role === 'admin') await loadTaiji();
       if (route.value === '/workbench') await loadWorkbench();
       if (route.value === '/results') await loadOutputs();
+      if (route.value === '/reviews') await loadReviews();
       if (route.value === '/tasks') await loadTasks();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
@@ -189,6 +198,62 @@ const App = {
         tplDialog.value = false;
         wbTemplates.value = (await api('/prompt-templates')).items || [];
       } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadReviews() {
+      reviewsLoading.value = true;
+      try {
+        const data = await api(`/reviews/queue?status=${reviewTab.value}&limit=100`);
+        reviews.value = data.items || [];
+      } catch (e) { ElMessage.error(e.message); }
+      finally { reviewsLoading.value = false; }
+    }
+
+    async function approveReview(row) {
+      try {
+        await api(`/outputs/${row.id}/review`, { method: 'POST', body: { decision: 'approved' } });
+        ElMessage.success('已通过');
+        await loadReviews();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function openReject(row) {
+      rejectTarget.value = row;
+      rejectReason.value = '';
+      rejectDialog.value = true;
+    }
+
+    async function submitReject() {
+      if (!rejectReason.value.trim()) { ElMessage.warning('请填写驳回理由'); return; }
+      try {
+        await api(`/outputs/${rejectTarget.value.id}/review`, {
+          method: 'POST', body: { decision: 'rejected', reason: rejectReason.value },
+        });
+        ElMessage.success('已驳回');
+        rejectDialog.value = false;
+        await loadReviews();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function onResultSelection(rows) { resultSelected.value = rows; }
+
+    async function exportZip() {
+      if (!resultSelected.value.length) { ElMessage.warning('请先选择图片'); return; }
+      exporting.value = true;
+      try {
+        const res = await fetch('/api/v1/outputs/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf.value },
+          body: JSON.stringify({ ids: resultSelected.value.map((r) => r.id) }),
+        });
+        if (!res.ok) throw new Error(`导出失败（HTTP ${res.status}）`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ozon-images.zip'; a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) { ElMessage.error(e.message); }
+      finally { exporting.value = false; }
     }
 
     async function loadOutputs() {
@@ -405,7 +470,7 @@ const App = {
     function go(index) { location.hash = '#' + index; }
 
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/reviews', '/uploads', '/logs'].includes(route.value));
+    const isPlaceholder = computed(() => ['/uploads', '/logs'].includes(route.value));
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -422,6 +487,8 @@ const App = {
       taiji, taijiSaving, taijiForm, taijiModels,
       wb, wbProducts, wbTemplates, wbSelected, wbLoading, wbBatch, wbOutputs,
       tplDialog, tplForm, outputs, outputsLoading,
+      reviews, reviewsLoading, reviewTab, rejectDialog, rejectTarget, rejectReason,
+      resultSelected, exporting,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
@@ -429,6 +496,7 @@ const App = {
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
       loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
+      loadReviews, approveReview, openReject, submitReject, onResultSelection, exportZip,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -668,25 +736,92 @@ const App = {
           </el-dialog>
         </div>
 
+
+        <!-- 审核中心 -->
+        <div v-else-if="route === '/reviews'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">审核中心</h3>
+                <span class="muted">逐张审核生成结果；驳回必须填写理由，审核记录不可覆盖。</span>
+              </div>
+              <div class="row-gap">
+                <el-radio-group v-model="reviewTab" size="small" @change="loadReviews">
+                  <el-radio-button label="pending">待审核</el-radio-button>
+                  <el-radio-button label="approved">已通过</el-radio-button>
+                  <el-radio-button label="rejected">已驳回</el-radio-button>
+                </el-radio-group>
+                <el-button @click="loadReviews">刷新</el-button>
+              </div>
+            </div>
+            <el-table :data="reviews" v-loading="reviewsLoading" empty-text="暂无记录">
+              <el-table-column label="图片" width="110">
+                <template #default="{ row }">
+                  <el-image v-if="row.url" :src="row.url" fit="cover" style="width:80px;height:80px;border-radius:8px;"
+                    :preview-src-list="[row.url]" preview-teleported />
+                </template>
+              </el-table-column>
+              <el-table-column prop="offer_id" label="Offer ID" width="170" show-overflow-tooltip />
+              <el-table-column prop="name_ru" label="商品名称" min-width="240" show-overflow-tooltip />
+              <el-table-column prop="model" label="模型" width="140" show-overflow-tooltip />
+              <el-table-column prop="review_status" label="状态" width="100" />
+              <el-table-column prop="created_at" label="生成时间" width="180" />
+              <el-table-column label="操作" width="170" fixed="right">
+                <template #default="{ row }">
+                  <template v-if="row.review_status === 'pending'">
+                    <el-button link type="success" @click="approveReview(row)">通过</el-button>
+                    <el-button link type="danger" @click="openReject(row)">驳回</el-button>
+                  </template>
+                  <span v-else class="muted">—</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <el-dialog v-model="rejectDialog" title="驳回图片" width="480px">
+            <p class="muted" style="margin-top:0;">Offer ID：{{ rejectTarget?.offer_id }}</p>
+            <el-input v-model="rejectReason" type="textarea" :rows="3" placeholder="请填写驳回理由，例如：主体比例失真 / 颜色偏差 / 出现未证实卖点" />
+            <template #footer>
+              <el-button @click="rejectDialog = false">取消</el-button>
+              <el-button type="danger" @click="submitReject">确认驳回</el-button>
+            </template>
+          </el-dialog>
+        </div>
+
         <!-- 生成结果库 -->
         <div v-else-if="route === '/results'">
           <div class="page-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
               <div>
                 <h3 style="margin:0 0 4px;">生成结果库</h3>
-                <span class="muted">按商品查看生成输出；点击图片可放大预览。</span>
+                <span class="muted">勾选后可批量导出 ZIP；单张可下载原图。点击图片放大预览。</span>
               </div>
-              <el-button @click="loadOutputs">刷新</el-button>
-            </div>
-            <div v-loading="outputsLoading" style="display:flex;flex-wrap:wrap;gap:16px;">
-              <div v-for="o in outputs" :key="o.id" style="width:190px;">
-                <el-image :src="o.url" fit="cover" style="width:190px;height:190px;border-radius:10px;border:1px solid #eee;"
-                  :preview-src-list="outputs.map(x => x.url)" preview-teleported />
-                <div class="muted" style="margin-top:6px;font-size:12px;">{{ o.offer_id }}</div>
-                <div class="muted" style="font-size:12px;">审核：{{ o.review_status }} · 回传：{{ o.upload_status }}</div>
+              <div class="row-gap">
+                <el-button type="primary" :loading="exporting" :disabled="!resultSelected.length" @click="exportZip">
+                  批量下载 ZIP（{{ resultSelected.length }}）
+                </el-button>
+                <el-button @click="loadOutputs">刷新</el-button>
               </div>
-              <el-empty v-if="!outputs.length && !outputsLoading" description="还没有生成结果" />
             </div>
+            <el-table :data="outputs" v-loading="outputsLoading" @selection-change="onResultSelection" empty-text="还没有生成结果">
+              <el-table-column type="selection" width="46" />
+              <el-table-column label="图片" width="110">
+                <template #default="{ row }">
+                  <el-image v-if="row.url" :src="row.url" fit="cover" style="width:80px;height:80px;border-radius:8px;"
+                    :preview-src-list="outputs.map(x => x.url).filter(Boolean)" preview-teleported />
+                </template>
+              </el-table-column>
+              <el-table-column prop="offer_id" label="Offer ID" width="170" show-overflow-tooltip />
+              <el-table-column prop="name_ru" label="商品名称" min-width="260" show-overflow-tooltip />
+              <el-table-column prop="review_status" label="审核" width="100" />
+              <el-table-column prop="upload_status" label="回传" width="90" />
+              <el-table-column prop="created_at" label="生成时间" width="180" />
+              <el-table-column label="操作" width="110" fixed="right">
+                <template #default="{ row }">
+                  <a :href="'/api/v1/outputs/' + row.id + '/download'" style="color:#2f5597;font-size:13px;">下载</a>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
         </div>
 
