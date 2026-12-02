@@ -149,3 +149,13 @@ Phase 2 收尾（本轮）：
 - 签名公开图片路由验证：200，仅允许 `generated_output`，链接 2 小时过期。
 - 回传中心页面可用；测试累计 55 项通过。
 - 阻塞：真实测试商品写入需用户单独授权；360/color_image Schema 待复核。
+
+
+## 13. Phase 7 进展（2026-12-02）
+
+- E2E 冒烟测试通过；测试累计 56 项。
+- 备份脚本：VACUUM INTO 一致性快照 + storage 递归复制 + manifest；实测产物完整。
+- 健康检查脚本与 npm scripts 接入。
+- 运维手册 `docs/operations/runbook.md`、验收状态 `docs/testing/acceptance-status.md`。
+- 已知环境问题：Node 24.14 在 Windows 上 `fs.cpSync` 崩溃（0xC0000409），备份脚本已改为自实现递归复制。
+- 仍待授权：真实太极调用、真实 Ozon 图片写入、PUBLIC_BASE_URL 公网地址。

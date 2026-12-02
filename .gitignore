@@ -22,3 +22,6 @@ generated/
 # Local database
 /data/
 node_modules/
+
+# Local backups
+/backups/
