@@ -14,6 +14,7 @@ import { registerGenerationRoutes } from './routes/generations.js';
 import { registerReviewRoutes } from './routes/reviews.js';
 import { registerUploadRoutes } from './routes/uploads.js';
 import { registerPublicRoutes } from './routes/public.js';
+import { registerLogRoutes } from './routes/logs.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
   applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
@@ -53,6 +54,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
   registerReviewRoutes(router);
   registerUploadRoutes(router);
   registerPublicRoutes(router);
+  registerLogRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();

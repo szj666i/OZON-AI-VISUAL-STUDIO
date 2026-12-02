@@ -72,6 +72,11 @@ const App = {
     const uploadStrategy = ref('replace_main');
     const uploadPlan = ref(null);
     const uploadLoading = ref(false);
+    const logTab = ref('sync');
+    const syncLogs = ref([]);
+    const apiLogs = ref([]);
+    const auditLogs = ref([]);
+    const logsLoading = ref(false);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -113,6 +118,13 @@ const App = {
       }
     }
 
+    let taskTimer = null;
+    function stopTaskTimer() { if (taskTimer) { clearInterval(taskTimer); taskTimer = null; } }
+    function startTaskTimer() {
+      stopTaskTimer();
+      taskTimer = setInterval(() => { if (route.value === '/tasks') loadTasks(); }, 5000);
+    }
+
     async function afterLogin() {
       await loadHealth();
       await loadStores();
@@ -122,7 +134,8 @@ const App = {
       if (route.value === '/results') await loadOutputs();
       if (route.value === '/reviews') await loadReviews();
       if (route.value === '/uploads') await loadUploadOutputs();
-      if (route.value === '/tasks') await loadTasks();
+      if (route.value === '/tasks') { await loadTasks(); startTaskTimer(); } else stopTaskTimer();
+      if (route.value === '/logs') await loadLogs();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
 
@@ -247,6 +260,25 @@ const App = {
           live: true,
         } });
         ElMessage.success('已提交回传任务');
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadLogs() {
+      logsLoading.value = true;
+      try {
+        if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50')).items || [];
+        else if (logTab.value === 'api') apiLogs.value = (await api('/logs/api?limit=100')).items || [];
+        else auditLogs.value = (await api('/logs/audit?limit=100')).items || [];
+      } catch (e) { ElMessage.error(e.message); }
+      finally { logsLoading.value = false; }
+    }
+
+    async function retryFailed() {
+      if (!wbBatch.value) return;
+      try {
+        const r = await api(`/generations/${wbBatch.value.id}/retry-failed`, { method: 'POST' });
+        ElMessage.success(`已重新排队 ${r.retried} 个子任务`);
+        await generateImages();
       } catch (e) { ElMessage.error(e.message); }
     }
 
@@ -522,7 +554,7 @@ const App = {
     const uploadPlanText = computed(() => uploadPlan.value ? JSON.stringify(uploadPlan.value.payload, null, 2) : '');
 
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/logs'].includes(route.value));
+    const isPlaceholder = computed(() => false);
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -542,6 +574,7 @@ const App = {
       reviews, reviewsLoading, reviewTab, rejectDialog, rejectTarget, rejectReason,
       resultSelected, exporting,
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
+      logTab, syncLogs, apiLogs, auditLogs, logsLoading,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
@@ -551,6 +584,7 @@ const App = {
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
       loadReviews, approveReview, openReject, submitReject, onResultSelection, exportZip,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
+      loadLogs, retryFailed,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -758,6 +792,8 @@ const App = {
 
                 <div v-if="wbBatch" style="margin-top:10px;">
                   <el-alert :title="'批次 #' + wbBatch.id + ' · ' + wbBatch.status" :type="wbBatch.status === 'succeeded' ? 'success' : 'warning'" :closable="false" />
+                  <el-button v-if="wbBatch.status === 'failed' || wbBatch.status === 'partially_succeeded'"
+                    size="small" type="warning" style="margin-top:8px;" @click="retryFailed">重试失败子任务</el-button>
                 </div>
                 <div v-if="wbOutputs.length" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;">
                   <el-image v-for="o in wbOutputs" :key="o.id" :src="o.url" fit="cover"
@@ -1137,6 +1173,59 @@ const App = {
               <el-button type="primary" @click="resetPassword">确认重置</el-button>
             </template>
           </el-dialog>
+        </div>
+
+
+        <!-- 同步 / API / 审计日志 -->
+        <div v-else-if="route === '/logs'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <h3 style="margin:0 0 4px;">日志</h3>
+                <span class="muted">同步任务、外部 API 调用与操作审计；API Key 等敏感字段已脱敏。</span>
+              </div>
+              <el-button @click="loadLogs">刷新</el-button>
+            </div>
+
+            <el-tabs v-model="logTab" @tab-change="loadLogs">
+              <el-tab-pane label="同步日志" name="sync">
+                <el-table :data="syncLogs" v-loading="logsLoading" empty-text="暂无同步记录">
+                  <el-table-column prop="id" label="#" width="70" />
+                  <el-table-column prop="sync_type" label="类型" width="100" />
+                  <el-table-column prop="status" label="状态" width="110" />
+                  <el-table-column prop="total_count" label="总数" width="80" />
+                  <el-table-column prop="success_count" label="成功" width="80" />
+                  <el-table-column prop="failed_count" label="失败" width="80" />
+                  <el-table-column prop="started_at" label="开始" width="180" />
+                  <el-table-column prop="finished_at" label="结束" width="180" />
+                  <el-table-column prop="error_summary" label="错误" min-width="200" show-overflow-tooltip />
+                </el-table>
+              </el-tab-pane>
+              <el-tab-pane label="API 调用" name="api">
+                <el-table :data="apiLogs" v-loading="logsLoading" empty-text="暂无 API 调用">
+                  <el-table-column prop="id" label="#" width="70" />
+                  <el-table-column prop="provider" label="供应商" width="90" />
+                  <el-table-column prop="endpoint" label="接口" min-width="220" show-overflow-tooltip />
+                  <el-table-column prop="model" label="模型" width="160" show-overflow-tooltip />
+                  <el-table-column prop="status_code" label="HTTP" width="70" />
+                  <el-table-column prop="duration_ms" label="耗时(ms)" width="90" />
+                  <el-table-column prop="outcome" label="结果" width="130" />
+                  <el-table-column prop="error_message" label="错误" min-width="200" show-overflow-tooltip />
+                  <el-table-column prop="created_at" label="时间" width="180" />
+                </el-table>
+              </el-tab-pane>
+              <el-tab-pane label="操作审计" name="audit">
+                <el-table :data="auditLogs" v-loading="logsLoading" empty-text="暂无审计记录">
+                  <el-table-column prop="id" label="#" width="70" />
+                  <el-table-column prop="username" label="操作人" width="120" />
+                  <el-table-column prop="action" label="动作" width="190" />
+                  <el-table-column prop="entity_type" label="对象" width="150" />
+                  <el-table-column prop="entity_id" label="对象 ID" width="100" />
+                  <el-table-column prop="created_at" label="时间" width="180" />
+                </el-table>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
         </div>
 
         <!-- 占位页 -->

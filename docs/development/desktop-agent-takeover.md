@@ -159,3 +159,11 @@ Phase 2 收尾（本轮）：
 - 运维手册 `docs/operations/runbook.md`、验收状态 `docs/testing/acceptance-status.md`。
 - 已知环境问题：Node 24.14 在 Windows 上 `fs.cpSync` 崩溃（0xC0000409），备份脚本已改为自实现递归复制。
 - 仍待授权：真实太极调用、真实 Ozon 图片写入、PUBLIC_BASE_URL 公网地址。
+
+
+## 14. 日志与重试增强（2026-12-02）
+
+- `/logs/sync`、`/logs/api`、`/logs/audit` 与同步日志页面；真实同步数据可见。
+- 失败批次“重试失败子任务”，provider_mode 随批次保存，Mock 批次重试仍走 Mock。
+- 任务中心自动刷新。
+- 测试累计 59 项通过。

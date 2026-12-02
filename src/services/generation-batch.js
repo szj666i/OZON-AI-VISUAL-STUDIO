@@ -8,6 +8,7 @@ const IMAGE_TYPES = new Set(['main_image', 'scene', 'selling_point']);
 export async function createBatch(db, {
   storeId, productIds, imageType, mode = 'text_to_image', model,
   templateVersionId = null, operatorPrompt = '', count = 1, createdBy = null,
+  providerMode = 'real',
 }) {
   if (!Array.isArray(productIds) || !productIds.length) throw badRequest('请选择商品');
   if (!IMAGE_TYPES.has(imageType)) throw badRequest('不支持的图片类型');
@@ -26,9 +27,10 @@ export async function createBatch(db, {
   const ts = nowIso();
   const br = await db.run(
     `INSERT INTO generation_batches (store_id, created_by, mode, image_type, model_id, prompt_template_version_id,
-                                     operator_prompt, status, requested_products, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)`,
-    [storeId, createdBy, mode, imageType, model || null, templateVersionId, operatorPrompt || null, products.length, ts],
+                                     operator_prompt, status, requested_products, created_at, provider_mode)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)`,
+    [storeId, createdBy, mode, imageType, model || null, templateVersionId, operatorPrompt || null,
+      products.length, ts, providerMode],
   );
   const batchId = br.lastInsertRowid;
   const taskIds = [];

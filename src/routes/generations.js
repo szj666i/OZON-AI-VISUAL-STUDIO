@@ -1,5 +1,6 @@
 import { createBatch, getBatch } from '../services/generation-batch.js';
-import { badRequest, forbidden } from '../lib/errors.js';
+import { badRequest, forbidden, notFound } from '../lib/errors.js';
+import { retryFailedBatchTasks } from '../services/generation-retry.js';
 import { recordAudit } from '../services/audit.js';
 
 async function defaultStore(ctx) {
@@ -30,6 +31,7 @@ export function registerGenerationRoutes(router) {
       templateVersionId: b.template_version_id || null,
       operatorPrompt: b.operator_prompt || '',
       createdBy: ctx.user.id,
+      providerMode: mock ? 'mock' : 'real',
     });
 
     for (const id of taskIds) {
@@ -67,6 +69,19 @@ export function registerGenerationRoutes(router) {
         })),
       },
     };
+  });
+
+  router.post('/api/v1/generations/:id/retry-failed', async (ctx) => {
+    const batch = await ctx.db.get('SELECT * FROM generation_batches WHERE id = ?', [Number(ctx.params.id)]);
+    if (!batch) throw notFound('批次不存在');
+    if (ctx.user.role !== 'admin' && !ctx.user.storeIds?.includes(batch.store_id)) throw forbidden('无权访问该批次');
+    const result = await retryFailedBatchTasks(ctx.db, ctx.runner, batch.id);
+    await recordAudit(ctx.db, {
+      storeId: batch.store_id, actorId: ctx.user.id, action: 'generation.retry_failed',
+      entityType: 'generation_batch', entityId: String(batch.id), requestId: ctx.requestId,
+      details: { retried: result.retried },
+    });
+    return { status: 202, body: result };
   });
 
   router.get('/api/v1/outputs', async (ctx) => {
