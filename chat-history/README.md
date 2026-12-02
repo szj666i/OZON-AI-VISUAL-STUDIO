@@ -31,3 +31,5 @@
 
 
 - [2026-11-29 三份接口资料学习与路线更新](2026-11-29-project-discussion.md)\n- [2026-11-30 AI 图像工作台范围收敛](2026-11-30-ai-image-workbench-scope.md)
+
+- [2026-12-02 桌面 Agent 开发移交](2026-12-02-desktop-agent-handoff.md)
