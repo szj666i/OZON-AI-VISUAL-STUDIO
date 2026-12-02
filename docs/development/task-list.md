@@ -203,6 +203,6 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - [x] 持久任务队列表结构（task_jobs/task_attempts），Worker 执行器待接入。
 - [x] Vue 3 + Element Plus + ECharts UMD 本地资源、登录页、布局、总览与店铺页。
 - [x] 单元与接口测试 17 项通过（node:test）。
-- [ ] 任务队列 Worker 执行器与租约恢复。
-- [ ] 用户管理页面与密码修改。
-- [ ] 私有文件存储与静态资源权限校验。
+- [x] 任务队列 Worker 执行器与租约恢复（claim/heartbeat/retry/cancel/recover）。
+- [x] 用户管理页面、角色变更、停用与密码重置。
+- [x] 私有文件存储（assets 表 + 受控下载路由 + 图片嗅探/大小限制）。

@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { createDb } from './db/client.js';
 import { ensureAdmin } from './services/auth.js';
 import { createApp } from './app.js';
+import { TaskRunner } from './services/tasks.js';
 import { logger } from './lib/logger.js';
 
 const startedAt = Date.now();
@@ -22,7 +23,17 @@ if (config.insecureSecret) {
 
 await ensureAdmin(db, config, logger);
 
-const app = createApp({ db, config, logger, startedAt });
+const runner = new TaskRunner({
+  db,
+  logger,
+  handlers: {
+    'system.echo': async (payload) => ({ echo: payload, at: new Date().toISOString() }),
+  },
+});
+await runner.recover();
+runner.start();
+
+const app = createApp({ db, config, logger, runner, startedAt });
 const server = http.createServer(app);
 server.requestTimeout = 120000;
 server.headersTimeout = 30000;
@@ -41,6 +52,7 @@ async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info('正在关闭服务', { signal });
+  runner.stop();
   server.close(async () => {
     try { await db.close(); } catch { /* ignore */ }
     process.exit(0);

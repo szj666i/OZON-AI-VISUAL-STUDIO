@@ -22,7 +22,7 @@ async function makeDb(t) {
 test('迁移已应用，基础表存在', async (t) => {
   const db = await makeDb(t);
   const rows = await db.all('SELECT version FROM schema_migrations ORDER BY version');
-  assert.deepEqual(rows.map((r) => r.version), ['001']);
+  assert.deepEqual(rows.map((r) => r.version), ['001', '002']);
   const tables = await db.all("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
   const names = tables.map((r) => r.name);
   for (const t2 of ['stores', 'users', 'sessions', 'audit_logs', 'task_jobs', 'task_attempts', 'app_settings']) {

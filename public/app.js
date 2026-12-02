@@ -11,6 +11,7 @@ const ROUTES = [
   { key: '/uploads', title: '回传中心', group: 'AI 生图' },
   { key: '/tasks', title: '任务中心', group: '系统' },
   { key: '/logs', title: '同步日志', group: '系统' },
+  { key: '/users', title: '用户管理', group: '系统' },
   { key: '/stores', title: '店铺设置', group: '系统' },
 ];
 
@@ -29,6 +30,15 @@ const App = {
     const storeForm = reactive({ store_code: '', store_name: '', client_id: '', api_key: '' });
     const storeSaving = ref(false);
     const health = ref(null);
+    const tasks = ref([]);
+    const tasksLoading = ref(false);
+    const users = ref([]);
+    const userDialog = ref(false);
+    const userSaving = ref(false);
+    const userForm = reactive({ username: '', display_name: '', password: '', role: 'operator' });
+    const passwordDialog = ref(false);
+    const passwordTarget = ref(null);
+    const newPassword = ref('');
 
     function parseHash() {
       const h = location.hash.replace(/^#/, '');
@@ -69,6 +79,79 @@ const App = {
     async function afterLogin() {
       await loadHealth();
       await loadStores();
+      if (route.value === '/tasks') await loadTasks();
+      if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
+    }
+
+    async function loadTasks() {
+      tasksLoading.value = true;
+      try {
+        const data = await api('/tasks?limit=100');
+        tasks.value = data.items || [];
+      } catch (e) {
+        ElMessage.error(e.message);
+      } finally {
+        tasksLoading.value = false;
+      }
+    }
+
+    async function cancelTask(row) {
+      try { await api(`/tasks/${row.id}/cancel`, { method: 'POST' }); ElMessage.success('已请求取消'); await loadTasks(); }
+      catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function retryTask(row) {
+      try { await api(`/tasks/${row.id}/retry`, { method: 'POST' }); ElMessage.success('已重新排队'); await loadTasks(); }
+      catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadUsers() {
+      try { users.value = (await api('/users')).items || []; }
+      catch (e) { ElMessage.error(e.message); }
+    }
+
+    function openUserDialog() {
+      Object.assign(userForm, { username: '', display_name: '', password: '', role: 'operator' });
+      userDialog.value = true;
+    }
+
+    async function saveUser() {
+      userSaving.value = true;
+      try {
+        await api('/users', { method: 'POST', body: userForm });
+        ElMessage.success('用户已创建');
+        userDialog.value = false;
+        await loadUsers();
+      } catch (e) { ElMessage.error(e.message); }
+      finally { userSaving.value = false; }
+    }
+
+    async function updateUser(row, patch) {
+      try { await api(`/users/${row.id}`, { method: 'PATCH', body: patch }); ElMessage.success('已更新'); await loadUsers(); }
+      catch (e) { ElMessage.error(e.message); }
+    }
+
+    function openPasswordDialog(row) {
+      passwordTarget.value = row;
+      newPassword.value = '';
+      passwordDialog.value = true;
+    }
+
+    async function resetPassword() {
+      try {
+        await api(`/users/${passwordTarget.value.id}/password`, { method: 'POST', body: { newPassword: newPassword.value } });
+        ElMessage.success('密码已重置');
+        passwordDialog.value = false;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function taskStatusText(s) {
+      return { queued: '排队中', running: '执行中', succeeded: '成功', failed: '失败',
+        retry_wait: '等待重试', cancel_requested: '取消中', cancelled: '已取消', outcome_unknown: '结果未知' }[s] || s;
+    }
+    function taskStatusType(s) {
+      return { queued: 'info', running: 'warning', succeeded: 'success', failed: 'danger',
+        retry_wait: 'warning', cancelled: 'info', outcome_unknown: 'danger' }[s] || 'info';
     }
 
     async function doLogin() {
@@ -151,7 +234,7 @@ const App = {
     function go(index) { location.hash = '#' + index; }
 
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/products', '/workbench', '/results', '/reviews', '/uploads', '/tasks', '/logs'].includes(route.value));
+    const isPlaceholder = computed(() => ['/products', '/workbench', '/results', '/reviews', '/uploads', '/logs'].includes(route.value));
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -163,8 +246,12 @@ const App = {
     return {
       user, csrf, loading, route, loginForm, loggingIn,
       stores, storesLoading, storeDialog, storeForm, storeSaving,
-      health, current, isPlaceholder, ROUTES,
+      health, tasks, tasksLoading, users, userDialog, userSaving, userForm,
+      passwordDialog, passwordTarget, newPassword,
+      current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
+      loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
+      openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
 
@@ -194,7 +281,7 @@ const App = {
     <el-aside width="212px" class="layout-aside">
       <div class="brand"><span class="brand-logo"></span><span>Ozon 智图工坊</span></div>
       <el-menu class="aside-menu" :default-active="route" @select="go">
-        <el-menu-item v-for="r in ROUTES" :key="r.key" :index="r.key">{{ r.title }}</el-menu-item>
+        <el-menu-item v-for="r in ROUTES" v-show="r.key !== '/users' || user.role === 'admin'" :key="r.key" :index="r.key">{{ r.title }}</el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -275,6 +362,106 @@ const App = {
             <template #footer>
               <el-button @click="storeDialog = false">取消</el-button>
               <el-button type="primary" :loading="storeSaving" @click="saveStore">保存</el-button>
+            </template>
+          </el-dialog>
+        </div>
+
+
+        <!-- 任务中心 -->
+        <div v-else-if="route === '/tasks'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">任务中心</h3>
+                <span class="muted">商品同步、生图、回传等后台任务统一在此查看；失败任务可重试，排队任务可取消。</span>
+              </div>
+              <el-button @click="loadTasks">刷新</el-button>
+            </div>
+            <el-table :data="tasks" v-loading="tasksLoading" empty-text="暂无任务">
+              <el-table-column prop="id" label="#" width="70" />
+              <el-table-column prop="type" label="任务类型" min-width="150" />
+              <el-table-column label="状态" width="110">
+                <template #default="{ row }"><el-tag :type="taskStatusType(row.status)" size="small">{{ taskStatusText(row.status) }}</el-tag></template>
+              </el-table-column>
+              <el-table-column prop="attempt_count" label="尝试" width="70" />
+              <el-table-column prop="created_at" label="创建时间" width="180" />
+              <el-table-column label="最近错误" min-width="220" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.last_error?.message || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="操作" width="150" fixed="right">
+                <template #default="{ row }">
+                  <el-button v-if="['queued','retry_wait','running'].includes(row.status)" link type="warning" @click="cancelTask(row)">取消</el-button>
+                  <el-button v-if="['failed','cancelled','outcome_unknown'].includes(row.status)" link type="primary" @click="retryTask(row)">重试</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+
+        <!-- 用户管理 -->
+        <div v-else-if="route === '/users'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">用户与权限</h3>
+                <span class="muted">admin：全部权限；operator：运营操作；viewer：只读。</span>
+              </div>
+              <div class="row-gap">
+                <el-button @click="loadUsers">刷新</el-button>
+                <el-button type="primary" @click="openUserDialog">新增用户</el-button>
+              </div>
+            </div>
+            <el-table :data="users" empty-text="暂无用户">
+              <el-table-column prop="username" label="用户名" width="140" />
+              <el-table-column prop="display_name" label="显示名" width="140" />
+              <el-table-column label="角色" width="150">
+                <template #default="{ row }">
+                  <el-select v-model="row.role" size="small" :disabled="row.id === user.id" @change="updateUser(row, { role: row.role })">
+                    <el-option label="管理员" value="admin" />
+                    <el-option label="运营人员" value="operator" />
+                    <el-option label="只读人员" value="viewer" />
+                  </el-select>
+                </template>
+              </el-table-column>
+              <el-table-column label="启用" width="90">
+                <template #default="{ row }">
+                  <el-switch v-model="row.is_active" :disabled="row.id === user.id" @change="updateUser(row, { is_active: $event })" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="created_at" label="创建时间" width="180" />
+              <el-table-column label="操作" width="130" fixed="right">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="openPasswordDialog(row)">重置密码</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <el-dialog v-model="userDialog" title="新增用户" width="460px">
+            <el-form label-width="90px">
+              <el-form-item label="用户名"><el-input v-model="userForm.username" placeholder="3-32 位字母/数字" /></el-form-item>
+              <el-form-item label="显示名"><el-input v-model="userForm.display_name" /></el-form-item>
+              <el-form-item label="初始密码"><el-input v-model="userForm.password" type="password" show-password placeholder="至少 8 位" /></el-form-item>
+              <el-form-item label="角色">
+                <el-select v-model="userForm.role" style="width:100%">
+                  <el-option label="运营人员" value="operator" />
+                  <el-option label="管理员" value="admin" />
+                  <el-option label="只读人员" value="viewer" />
+                </el-select>
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <el-button @click="userDialog = false">取消</el-button>
+              <el-button type="primary" :loading="userSaving" @click="saveUser">创建</el-button>
+            </template>
+          </el-dialog>
+
+          <el-dialog v-model="passwordDialog" title="重置密码" width="420px">
+            <p class="muted" style="margin-top:0;">用户：{{ passwordTarget?.username }}，重置后该用户所有会话立即失效。</p>
+            <el-input v-model="newPassword" type="password" show-password placeholder="新密码，至少 8 位" />
+            <template #footer>
+              <el-button @click="passwordDialog = false">取消</el-button>
+              <el-button type="primary" @click="resetPassword">确认重置</el-button>
             </template>
           </el-dialog>
         </div>

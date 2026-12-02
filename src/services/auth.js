@@ -56,7 +56,12 @@ export async function authenticate(db, token) {
   );
   if (!row || row.revoked_at || !row.is_active) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) return null;
-  return { user: publicUser(row), session: { id: row.session_id, csrf: row.csrf_token } };
+  const stores = await db.all('SELECT store_id FROM user_store_roles WHERE user_id = ?', [row.id]);
+  const storeIds = stores.map((s) => Number(s.store_id));
+  return {
+    user: { ...publicUser(row), storeIds },
+    session: { id: row.session_id, csrf: row.csrf_token },
+  };
 }
 
 export async function touchSession(db, sessionId) {

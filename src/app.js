@@ -4,9 +4,12 @@ import { Router } from './lib/router.js';
 import { authenticate } from './services/auth.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerStoreRoutes } from './routes/stores.js';
+import { registerUserRoutes } from './routes/users.js';
+import { registerTaskRoutes } from './routes/tasks.js';
+import { registerAssetRoutes } from './routes/assets.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
-  applySecurityHeaders, parseCookies, readJson, sendError, sendJson,
+  applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
 } from './lib/http.js';
 import { AppError, notFound, unauthorized, forbidden } from './lib/errors.js';
 import { serveStatic } from './lib/static.js';
@@ -28,11 +31,14 @@ const CSP = [
   "form-action 'self'",
 ].join('; ');
 
-export function createApp({ db, config, logger, startedAt = Date.now() }) {
+export function createApp({ db, config, logger, runner, startedAt = Date.now() }) {
   const router = new Router();
   registerSystemRoutes(router, { db, startedAt });
   registerAuthRoutes(router);
   registerStoreRoutes(router);
+  registerUserRoutes(router);
+  registerTaskRoutes(router);
+  registerAssetRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();
@@ -70,10 +76,21 @@ export function createApp({ db, config, logger, startedAt = Date.now() }) {
         }
       }
 
-      const body = MUTATING.has(req.method) ? await readJson(req, config.bodyLimitBytes) : {};
+      let body = {};
+      let raw = null;
+      if (MUTATING.has(req.method)) {
+        if (route.options?.rawBody) {
+          raw = await readBody(req, route.options.maxBody || config.bodyLimitBytes);
+          if (raw.length > (route.options.maxBody || config.bodyLimitBytes)) {
+            throw new AppError('文件过大', { status: 413, code: 'payload_too_large' });
+          }
+        } else {
+          body = await readJson(req, config.bodyLimitBytes);
+        }
+      }
 
       const ctx = {
-        db, config, logger, req, res, requestId, params, body,
+        db, config, logger, runner, req, res, requestId, params, body, raw,
         query: url.searchParams,
         token,
         user: auth?.user || null,

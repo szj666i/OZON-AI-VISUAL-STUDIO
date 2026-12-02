@@ -25,6 +25,7 @@ export async function startTestServer(t) {
     root,
     env: 'test',
     publicDir: path.join(root, 'public'),
+    storageDir: path.join(dir, 'storage'),
     sessionTtlDays: 7,
     bodyLimitBytes: 1024 * 1024,
     isProduction: false,
@@ -67,6 +68,15 @@ export function client(base) {
       let json = null;
       try { json = await res.json(); } catch { /* ignore */ }
       return { status: res.status, json, headers: res.headers };
+    },
+    async upload(pathname, buffer, contentType = 'image/png') {
+      const h = { 'Content-Type': contentType };
+      if (cookie) h.Cookie = cookie;
+      if (csrf) h['X-CSRF-Token'] = csrf;
+      const res = await nativeFetch(base + pathname, { method: 'POST', headers: h, body: buffer });
+      let json = null;
+      try { json = await res.json(); } catch { /* ignore */ }
+      return { status: res.status, json };
     },
     async login(username = 'admin', password = 'admin123') {
       const r = await this.request('/api/v1/auth/login', { method: 'POST', body: { username, password } });
