@@ -248,9 +248,9 @@ export async function listProducts(db, {
   const where = ['store_id = ?'];
   const params = [storeId];
   if (search) {
-    where.push('(offer_id LIKE ? OR name_ru LIKE ? OR CAST(sku AS TEXT) LIKE ?)');
+    where.push('(offer_id LIKE ? OR name_ru LIKE ? OR name_zh LIKE ? OR CAST(sku AS TEXT) LIKE ?)');
     const like = `%${search}%`;
-    params.push(like, like, like);
+    params.push(like, like, like, like);
   }
   if (status) { where.push('status_code = ?'); params.push(status); }
   const clause = where.join(' AND ');

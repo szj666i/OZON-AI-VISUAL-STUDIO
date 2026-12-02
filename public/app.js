@@ -32,6 +32,8 @@ const App = {
     const health = ref(null);
     const tasks = ref([]);
     const tasksLoading = ref(false);
+    const taskStatusFilter = ref('');
+    const taskTypeFilter = ref('');
     const users = ref([]);
     const userDialog = ref(false);
     const userSaving = ref(false);
@@ -158,7 +160,10 @@ const App = {
     async function loadTasks() {
       tasksLoading.value = true;
       try {
-        const data = await api('/tasks?limit=100');
+        const params = new URLSearchParams({ limit: '100' });
+        if (taskStatusFilter.value) params.set('status', taskStatusFilter.value);
+        if (taskTypeFilter.value) params.set('type', taskTypeFilter.value);
+        const data = await api('/tasks?' + params.toString());
         tasks.value = data.items || [];
       } catch (e) {
         ElMessage.error(e.message);
@@ -678,7 +683,7 @@ const App = {
     return {
       user, csrf, loading, route, loginForm, loggingIn,
       stores, storesLoading, storeDialog, storeForm, storeSaving,
-      health, tasks, tasksLoading, users, userDialog, userSaving, userForm,
+      health, tasks, tasksLoading, taskStatusFilter, taskTypeFilter, users, userDialog, userSaving, userForm,
       products, productTotal, productLoading, productSearch, productPage, productPageSize,
       taiji, taijiSaving, taijiForm, taijiModels,
       wb, wbProducts, wbTemplates, wbSelected, wbLoading, wbBatch, wbOutputs,
@@ -1185,7 +1190,12 @@ const App = {
               </el-table-column>
               <el-table-column prop="offer_id" label="Offer ID" width="170" show-overflow-tooltip />
               <el-table-column prop="sku" label="SKU" width="120" />
-              <el-table-column prop="name_ru" label="商品名称（俄文）" min-width="280" show-overflow-tooltip />
+              <el-table-column label="商品名称" min-width="280" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <span v-if="row.name_zh">{{ row.name_zh }}<span class="muted"> · {{ row.name_ru }}</span></span>
+                  <span v-else>{{ row.name_ru }}</span>
+                </template>
+              </el-table-column>
               <el-table-column label="状态" width="110">
                 <template #default="{ row }"><el-tag size="small" type="success">{{ row.status || '—' }}</el-tag></template>
               </el-table-column>
@@ -1271,7 +1281,18 @@ const App = {
                 <h3 style="margin:0 0 4px;">任务中心</h3>
                 <span class="muted">商品同步、生图、回传等后台任务统一在此查看；失败任务可重试，排队任务可取消。</span>
               </div>
-              <el-button @click="loadTasks">刷新</el-button>
+              <div class="row-gap">
+                <el-select v-model="taskStatusFilter" placeholder="全部状态" clearable style="width:130px" @change="loadTasks">
+                  <el-option label="排队中" value="queued" />
+                  <el-option label="执行中" value="running" />
+                  <el-option label="成功" value="succeeded" />
+                  <el-option label="失败" value="failed" />
+                  <el-option label="重试中" value="retry_wait" />
+                  <el-option label="已取消" value="cancelled" />
+                </el-select>
+                <el-input v-model="taskTypeFilter" placeholder="任务类型" clearable style="width:170px" @keyup.enter="loadTasks" />
+                <el-button @click="loadTasks">刷新</el-button>
+              </div>
             </div>
             <el-table :data="tasks" v-loading="tasksLoading" empty-text="暂无任务">
               <el-table-column prop="id" label="#" width="70" />

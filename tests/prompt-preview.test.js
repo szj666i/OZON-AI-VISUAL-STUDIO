@@ -51,6 +51,8 @@ test('商品中文名可维护', async (t) => {
   assert.equal(r.json.name_zh, '测试商品');
   const list = await admin.request('/api/v1/products?search=OFF-1');
   assert.equal(list.json.items[0].name_zh, '测试商品');
+  const byZh = await admin.request('/api/v1/products?search=' + encodeURIComponent('测试商品'));
+  assert.equal(byZh.json.total, 1);
 });
 
 test('批次取消：排队子任务全部取消', async (t) => {
