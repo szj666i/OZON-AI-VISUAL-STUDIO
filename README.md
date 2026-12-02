@@ -1,10 +1,21 @@
 # Ozon 智图工坊
 
+> **2026-12-02 最新移交决定：** 用户要求直接移交桌面 Agent 进入 AI 图像工作台开发，并由当前聊天拟定交接指令。此前 Plan-only 约束对本聊天仍有效；桌面 Agent 接收到用户正式开发交接指令后，允许在 AI 图像工作台专项 v1.2 范围内创建工程、编写代码、安装依赖、初始化本地数据库、启动本地测试及执行测试。以下历史 Plan-only 表述不应阻止该已授权的桌面开发任务。真实收费生图、真实 Ozon 图片写入、生产部署及不可逆操作仍需单独授权。当前仅完成交接准备，尚无桌面 Agent 启动或源码完成的证据。详见 `chat-history/2026-12-02-desktop-agent-handoff.md`。
+
 **OZON AI VISUAL STUDIO**
 
-面向 Ozon 跨境电商运营的商品数据管理与 AI 商品视觉生产平台。系统以 Ozon Seller API 为商品数据来源，以太极图像生成 API 为图片生成能力，完成商品同步、图片创作、审核、结果管理和图片回传。
+面向 Ozon 跨境电商运营的 AI 商品图像工作台。当前阶段只聚焦：从 Ozon 同步商品与原始图片，调用太极图像 API 生成图片，管理生成任务与结果，人工确认后回传 Ozon，并追踪回传结果。
 
-> **当前状态：完整方案设计阶段（仅文档工作）。** 当前聊天先把全套方案确定下来，后续才由 Agent 编写代码。没有用户明确确认并授权，不得初始化工程、编写或修改任何应用源码，也不得擅自启动 Agent。
+> **当前范围（2026-11-30）：仅推进 AI 图像工作台。** 商品卡全流程优化、关键词研究、俄语标题/描述、富文本 JSON、独立价格管理等暂缓到后续版本。相关方案文档保留作未来参考，不属于当前开发范围。
+
+> **当前执行阶段：Plan-only。** 方案文档提交在独立分支并建立 Draft PR；应用源码尚未开始编写。未经用户另行明确授权，不得创建工程、编写业务代码、安装依赖或运行服务。
+
+## 当前 GitHub 状态
+
+- 方案分支：docs/assistant-plan-completion
+- [Draft PR #2：AI 图像工作台专项方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/2)
+- [项目推进 Issue #1](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)
+- PR 未合并到 main；当前提交仅包含 Markdown 文档，不包含应用源码。
 
 ## 项目知识库与跨聊天接续
 
@@ -15,128 +26,97 @@
 4. [开发任务清单](docs/development/task-list.md)。
 5. [聊天记录归档](chat-history/README.md)。
 
-所有实质性的需求、技术、数据库、决策、任务和进度变化都应同步到对应文档并提交 Git。详见[知识库维护规范](docs/knowledge-base-maintenance.md)。
+所有实质性的需求、技术、数据库、决策、任务、范围和进度变化都应同步到对应文档并提交 Git。
 
-## 项目目标
+## 当前唯一开发范围：AI 图像工作台
 
-1. 通过 Ozon Seller API 同步店铺商品、图片、俄文商品卡信息、属性规格、价格、库存和内容评级。
-2. 将商品数据保存到本地数据库，支持全量/增量同步及同步状态追踪。
-3. 在商品管理页面选择单个商品或批量商品，调用太极图像生成 API 生成优化图。
-4. 将商品原图、俄文商品名称、中文名称、商品描述、属性规格与运营人员提供的话术组合成模型输入。
-5. 保持商品主体真实性；允许优化背景、光影、构图和使用场景，不得擅自改变商品本身。
-6. 将图像工作台能力整合进 Ozon 智图工坊，统一商品上下文、任务、历史、文件、权限和数据库。
-7. 对生成结果进行预览、管理和审核，再按审核策略回传到 Ozon 商品卡。
-8. 对最高价格、促销限制、成本、申报价值保留历史变动记录。
+1. Ozon 店铺接入：当前一个店铺，架构预留未来多店铺。
+2. Ozon 商品同步：同步工作台选择商品所需的商品标识、名称、简介、属性/规格、原始图片和状态。
+3. 商品选择与上下文：商品管理页作为图像工作台入口，使用 Offer ID 为主标识，保留 SKU 等辅助标识。
+4. AI 生图：太极文生图基础接口；参考图编辑作为目标能力，必须先验证供应商接口和模型权限。
+5. 图片类型：首期主图优化、场景图、卖点图。
+6. 操作方式：单商品和批量均支持，由运营人员选择。
+7. 提示词：运营人员后续提供话术；工作台支持手动输入、模板化管理、预览和版本快照。
+8. 任务中心：排队、执行、成功、失败、取消、部分成功、重试和中断恢复。
+9. 结果库：预览、放大、原图对比、单张下载、ZIP 导出和版本追踪。
+10. 审核：保存审核状态、审核人、时间和驳回原因；未得到明确确认前不自动回传。
+11. Ozon 图片回传：图片集预览、写入、异步任务跟踪、逐商品结果和回读核验。
+12. 店铺/太极配置、提示词模板、同步日志、API 日志和审计。
 
-## 首期范围
+### 商品管理的定位
 
-- 商品管理：商品图片（支持放大查看）、Ozon Offer ID、Ozon SKU、俄文商品名称、中文商品名称、状态、后台最高价格、仓库库存、内容评级、创建日期。
-- 商品数据：商品描述简介、属性和规格、原始图片。
-- 图片类型：主图优化、场景图、卖点图。
-- 图像工作台：文字生图、参考图生图/图片编辑、单商品生成、批量生成、后台任务处理、历史记录、图片预览/下载、ZIP 批量导出、模型和 API 配置。
-- 图片生成：使用太极图像生成 API；图像工作台功能在本项目中独立实现，不迁移原 PHP 工作台源码。
-- 图片回传：通过 Ozon Seller API 更新商品图片。
-- 数据管理：商品信息落库；同步时普通字段覆盖更新；指定价格字段保留历史。
+商品管理不是当前独立扩展项目，而是 AI 图像工作台的商品选择与上下文入口。此前确认的列表字段继续作为页面基线：图片（可放大）、Offer ID、SKU、中俄文名称、状态、后台最高价格、我的仓库库存、内容评级、创建日期。价格历史和独立价格管理不属于当前 AI 图像工作台开发范围。
 
-## 已确认核心技术栈（最新版本）
+## 当前明确后置的功能
+
+以下需求并未取消，只是暂缓到后续版本：
+- 商品卡全流程优化。
+- Ozon Search Queries / Yandex Wordstat 关键词研究。
+- 俄语标题、标签、商品描述生成。
+- rich content JSON 定点修改。
+- 8 张商品卡内容策划图。
+- 独立价格管理、五字段历史管理界面和价格写回。
+- 主图/场景图/卖点图以外的其他图片类型。
+
+相关文档保留在仓库，但不得作为当前首期开发任务。
+
+## 已确认核心技术栈
 
 | 层级 | 选型 |
 |---|---|
 | 前端 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5 |
-| 前端资源 | UMD 文件放在 `public/vendor/`，不打包，可离线运行 |
-| 后端 | Node.js 24 + 原生 `http`，自写路由，不使用后端框架 |
-| 数据库 | SQLite 3.51 |
-| 数据库访问 | Node.js 内置 `node:sqlite`，零原生依赖，不使用 `better-sqlite3` |
+| 前端资源 | UMD 文件放在 public/vendor/，不打包，可离线运行 |
+| 后端 | Node.js 24 + 原生 http，自写路由，不使用后端框架 |
+| 数据库 | SQLite 3.51（与 Node 内置版本存在待确认差异） |
+| 数据库访问 | Node.js 内置 node:sqlite，零原生依赖，不使用 better-sqlite3 |
 
-本选型替代此前记录的 Python/FastAPI、PostgreSQL、SQLAlchemy、Uvicorn 和 Debian/Nginx 方案；旧方案不再作为当前项目基线。任务队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产环境、进程管理和备份仍待确定。Node.js 24 具体版本及内置 SQLite 引擎版本需在开发环境验收时核对。详见[总体技术架构](docs/architecture/technical-architecture.md)。
+Node 24.22.3 LTS 内置 SQLite 3.54.1，不是 3.51；需用户决定是否接受当前安全补丁对应的内置版本。推荐 SQLite 持久任务队列 + worker_threads、私有本地文件存储、首期不引入 Redis；部署建议 Linux + Nginx/Caddy + systemd，均待最终确认。详见[总体技术架构](docs/architecture/technical-architecture.md)。
 
-## 当前已确认的产品决策
+## 核心业务约束
 
-| 事项 | 当前决定 |
-|---|---|
-| 项目名称 | Ozon 智图工坊 / Ozon AI Visual Studio |
-| 商品真实性 | 商品主体必须保持真实；允许调整背景、光影、构图和场景 |
-| 生成模式 | 文字生图与参考图生图两种模式均纳入需求，参考图编辑能力待 API 实测 |
-| 操作模式 | 单商品与批量操作都支持，由运营选择 |
-| 首期图片类型 | 主图优化、场景图、卖点图 |
-| 图像工作台 | 参考原 PHP 工作台的功能逻辑，不使用、不迁移其源码；后续在本项目内独立编写 |
-| 系统架构 | 统一用户、数据库、文件存储、任务队列和设置，不另建独立生图系统 |
-| Ozon 店铺 | 目前一个店铺，未来可能增加多个 |
-| 商品主货号 | 采用 Ozon Offer ID |
-| 商品数据 | 商品管理页面数据必须落数据库，并提供同步 |
-| 历史字段 | 最高价格、促销限制、成本、申报价值保留变动历史 |
-| 普通字段 | 同步时覆盖更新，不额外保留历史版本 |
-| 生图话术 | 由运营人员后续单独拟定，系统提供模板化管理能力 |
-| 项目知识库 | 本仓库为唯一项目知识库；新聊天必须先读取 PROJECT_CONTEXT.md 和 AGENTS.md |
-
-部分选择题只保留了 A/B/C 选项字母，原选项说明未完整出现在当前可见记录中。相关决策在文档中标记为待确认，不擅自推断。
-
-## 仓库目录
-
-- PROJECT_CONTEXT.md：跨聊天项目主上下文。
-- AGENTS.md：AI/开发助手协作规则。
-- chat-history/：项目讨论记录与决策脉络。
-- docs/product/：项目定位、产品需求、商品管理和图像工作台需求。
-- docs/architecture/：总体架构、数据库设计、Ozon API 和图像 API 集成方案。
-- docs/development/：路线图与开发任务清单。
-- docs/decisions/：已确认决策与待确认事项。
-- docs/reference/：用户提供的 Ozon API 文档、界面参考说明。
+- 商品主体必须保持真实；允许改变背景、光影、构图和场景。
+- 商品原图、简介、属性、规格与运营话术共同构成生成上下文。
+- 单商品与批量两种操作都要支持。
+- 太极当前文档确认 GET /v1/models、POST /v1/images/generations、Bearer 鉴权、URL/Base64 输出；真实模型权限和调用仍待实测。
+- 太极参考图编辑 endpoint/multipart 字段尚未确认；确认前不得将其标记为已支持。
+- 太极当前文档没有 provider task_id 查询协议；不假设供应商异步轮询。
+- Ozon 图片回传 V2 需核验完整 Schema、全量替换风险、360 图、逐商品错误和异步 task_id。
+- 任何线上图片写入必须有明确操作确认；测试商品回传须另行授权。
 
 ## 文档入口
 
-- [项目主上下文](PROJECT_CONTEXT.md)
-- [AI/开发助手规则](AGENTS.md)
-- [文档总目录](docs/README.md)
-- [知识库维护规范](docs/knowledge-base-maintenance.md)
-- [项目概述](docs/product/project-overview.md)
-- [产品需求说明](docs/product/requirements.md)
-- [商品管理需求](docs/product/product-management.md)
+### 当前范围
+- [AI 图像工作台专项 PRD](docs/product/requirements.md)
 - [图像工作台功能需求](docs/product/image-workbench.md)
-- [技术架构方案](docs/architecture/technical-architecture.md)
+- [商品管理支撑页](docs/product/product-management.md)
+- [页面信息架构与交互规格](docs/product/ui-page-specification.md)
+- [后续推进安排](docs/development/next-steps.md)
+- [业务流程与状态机](docs/architecture/business-workflows.md)
+- [总体技术架构](docs/architecture/technical-architecture.md)
 - [数据库设计草案](docs/architecture/database-design.md)
 - [Ozon API 集成方案](docs/architecture/ozon-api-integration.md)
-- [图像工作台与 API 集成方案](docs/architecture/image-generation-integration.md)
-- [图像工作台参考功能拆解](docs/architecture/image-workbench-reference.md)
+- [太极图像 API 集成方案](docs/architecture/image-generation-integration.md)
+- [测试计划](docs/testing/test-plan.md)
+- [功能验收标准](docs/testing/acceptance-criteria.md)
 - [开发路线图](docs/development/roadmap.md)
 - [开发任务清单](docs/development/task-list.md)
+- [开放问题登记册](docs/development/open-questions.md)
 - [决策记录](docs/decisions/decision-log.md)
-- [聊天记录归档说明](chat-history/README.md)
-- [当前上下文可见聊天原文](chat-history/2026-11-27-visible-transcript.md)
+- [方案阶段自查报告](docs/agent-handoff/plan-review-report.md)
+
+### 后续阶段参考（当前不开发）
+- [商品卡全流程优化方案](docs/product/product-card-optimization.md)
+- [关键词研究接入方案](docs/architecture/keyword-research-integration.md)
+- [价格管理方案](docs/architecture/price-management.md)
 
 ## API 参考资料
 
-仓库中的 Ozon API 文档来自用户于 2026-11-27 上传的资料：
-- Ozon Seller API 中文接口总目录，资料整理日期 2026-11-15。
-- Ozon 价格管理 API 说明，资料整理日期 2026-11-26。
+仓库保存用户提供的 Ozon Seller API 接口目录、价格管理说明和太极 API 文档。接口索引/文档不代表已验证当前店铺权限或每个接口实时可用性。实施前仍需核对官方接口详情、请求参数、响应结构、权限和真实店铺返回。
 
-接口索引是文档快照，不代表已验证当前店铺权限或每个接口的实时可用性。开发前仍需核对官方接口详情、请求参数、响应结构、权限和实际店铺返回。
+## 安全与开发授权
 
-## 安全原则
-
-- Ozon Client-Id、Api-Key、太极 API Key、APP_KEY 等密钥只能保存在服务端环境变量或加密配置中。
-- 禁止提交真实 .env、数据库、用户上传图片、生成图片、日志中的凭证或订单/客户隐私数据。
-- 图片生成和 Ozon 回传必须有任务状态、逐项结果、错误记录和可重试机制。
-- Ozon API 调用必须处理分页、限流、429、Retry-After、超时和部分失败。
-- 图片回传前的审核策略尚待确认；在策略确认前，不应默认自动覆盖线上商品图片。
-
-## 开发阶段与授权门槛
-
-当前只进行方案设计和文档完善。方案必须覆盖 PRD、业务流程、Ozon/太极 API 契约、技术架构、数据库物理设计、安全、异常处理、测试验收、部署运维和 Agent 开发任务拆分。
-
-**未经用户明确批准，不得编写代码或启动 Agent 开发。** 用户明确确认方案并授权进入开发后，才按任务清单开展实现。
-
-## 开发约定
-
-- 所有正式需求先更新 docs/，再进入开发。
-- 图像工作台功能在 Ozon 智图工坊内部独立设计和编写，不导入原参考 PHP 项目的源码。
-- 每个功能按独立任务提交 Git；重要阶段使用 Pull Request 或清晰的 commit message。
-- 不把未经实测的接口字段、模型能力或业务规则写成已完成事实。
-- 代码目录与文档目录统一维护在本仓库，后续版本迭代以 Git 历史为准。
-
-## 当前下一步
-
-1. 确认待定的图片审核规则、图片结果管理规则及店铺接入方式的具体含义。
-2. 确认太极 API 的文生图/参考图编辑能力、模型 ID、请求字段和返回结构。
-3. 核验 Ozon 商品信息、库存、内容评级、图片回传接口的真实响应。
-4. 完成 SQLite 3.51 数据库物理模型，并确定 schema migration、队列/Worker、文件存储等剩余架构组件。
-5. 按本项目架构独立实现图像工作台，并与 Ozon 商品工作流集成。
+- Ozon Client-Id、Api-Key、太极 API Key 等密钥只能保存在服务端环境变量或加密配置中。
+- 禁止提交真实 .env、数据库、用户上传图片、生成图片或日志中的凭证。
+- API 调用必须处理分页、限流、429、Retry-After、超时和部分失败。
+- 不得默认自动覆盖线上商品图片。
+- **当前仅允许完善方案文档。** 用户另行明确授权前，不得编写代码、创建工程、安装依赖、初始化数据库、运行服务或调用真实 API。

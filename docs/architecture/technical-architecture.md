@@ -1,129 +1,143 @@
-# 总体技术架构方案
+# 总体技术架构方案 v1.0
 
-> **当前正式技术基线以用户最新提供的技术架构截图为准。** 此版本已替代此前讨论过的技术栈。当前仍处于完整方案设计阶段，不代表获得代码开发授权。
+- 状态：推荐方案，待用户审核。
+- 已确认技术栈必须遵守最新截图；本文件新增的队列、存储、安全和部署项属于技术建议，未经用户确认不算既定决策。
 
-## 1. 架构原则
+## 1. 已确认技术基线
 
-- 前端使用 Vue 3.5 + Element Plus 2.9 + ECharts 5.5。
-- 前端依赖采用 UMD 文件形式，放置在 `public/vendor/`，不进行打包，部署后可离线运行。
-- 后端使用 Node.js 24 + 原生 `http` 模块，自行编写路由，不使用后端 Web 框架。
-- 数据库使用 SQLite 3.51，通过 Node.js 内置 `node:sqlite` 访问。
-- 数据库访问不使用 ORM；不使用 `better-sqlite3` 等原生扩展依赖。
-- Ozon Seller API 和太极图像 API 均由 Node.js 服务端调用；密钥不得暴露到浏览器。
-- 首期连接一个 Ozon 店铺，但数据模型和业务逻辑预留多店铺隔离能力。
-- 商品同步、批量生图、图片回传等耗时任务需要后台执行；队列和 Worker 方案仍待单独确定。
-
-## 2. 已确认核心技术栈
-
-| 层级 | 已确认选型 | 关键约束 |
+| 层级 | 选型 | 强制约束 |
 |---|---|---|
-| 前端框架 | Vue 3.5 | 使用 UMD 形式 |
-| UI 组件库 | Element Plus 2.9 | UMD 文件放在 `public/vendor/` |
-| 图表库 | ECharts 5.5 | UMD 文件放在 `public/vendor/` |
-| 前端资源交付 | UMD 静态文件 | 不打包；部署后可离线运行 |
-| 后端运行时 | Node.js 24 | 统一服务端运行环境 |
-| HTTP 服务 | Node.js 原生 `http` | 自写路由，不使用后端框架 |
-| 数据库 | SQLite 3.51 | 本项目数据库 |
-| 数据库访问 | Node.js 内置 `node:sqlite` | 不使用 `better-sqlite3`；不引入原生数据库扩展依赖 |
+| 前端 | Vue 3.5 + Element Plus 2.9 + ECharts 5.5 | UMD 文件放 `public/vendor/`，不打包，离线加载 |
+| 后端 | Node.js 24 + 原生 `http` | 自写路由，不使用后端 Web 框架 |
+| 数据库 | SQLite 3.51（用户截图选型） | 使用 Node 内置 `node:sqlite`，不使用 ORM、`better-sqlite3` 或原生 SQLite 扩展 |
 
-### 2.1 前端静态资源规则
+此前 Python/FastAPI、PostgreSQL、SQLAlchemy、Uvicorn、Debian/Nginx 方案已被替代。生产 OS、反向代理和进程管理并未在最新截图中明确。
 
-- Vue、Element Plus、ECharts 的 UMD 文件放在项目的 `public/vendor/` 目录。
-- 页面通过本地静态资源引用这些文件，不依赖运行时从 CDN 拉取。
-- 不对这些 UMD vendor 文件执行打包。
-- “可离线”指前端依赖文件随项目部署并可从本地加载；Ozon API、太极图像 API 等外部业务服务仍需要网络连接。
-- vendor 文件版本需固定并记录来源、文件名和校验信息；具体文件清单待开发前方案细化。
+## 2. 需要用户确认的 Node/SQLite 版本冲突
 
-### 2.2 后端路由规则
+截至 2026-11-27，Node.js 官方发布页显示 Node 24 LTS 最新安全版为 24.22.3，且该版本将内置 SQLite 更新至 3.54.1；Node v24.15.0 源码头文件显示 SQLite 3.51.3。前者是 2026-11-11 安全发布，后者是 2026-04-15 发布的旧版本。也就是说，“使用当前安全补丁 Node 24”与“内置 SQLite 必须精确为 3.51”不能同时满足。
 
-- 使用 Node.js 24 原生 `http` 创建 HTTP 服务。
-- 路由解析、参数校验、请求体处理、响应格式、错误处理中间逻辑由项目自行设计。
-- 不采用 Express、Koa、Fastify、NestJS 等后端框架。
-- Ozon API 和太极 API 调用统一由服务端模块发起。
+推荐：
+- 优先使用受支持的 Node 24 LTS 安全补丁版本；当前核验的 Node 24.22.3 是 2026-11-11 安全发布，内置 SQLite 3.54.1。
+- 将 SQLite 3.51 视为原始选型基线，而不是必须锁定的精确内核版本；允许使用 3.54.1，保持 SQL 特性兼容并获得上游修复。
+- SQLite 官方 CVE 页面列出 CVE-2026-11824/11822，修复版本为 3.53.2；3.51.3 低于该修复版本。虽然此类问题需要特定 FTS5/恶意数据库前提，仍不建议为了精确版本锁定旧 SQLite。
+- 启动/部署验收执行 SQLite 版本探测（例如查询 `sqlite_version()`），记录真实版本。
+- 如果 SQLite 3.51 是不可更改的精确要求，需用户明确接受旧版本风险或评估自定义构建；不建议固定旧 Node 安全补丁。
 
-### 2.3 数据库访问规则
+此项为 P-019，必须由用户确认。来源见 [Node 24.22.3 安全发布说明](https://nodejs.org/en/blog/release/v24.22.3/)、[Node v24.15.0 SQLite 头文件](https://raw.githubusercontent.com/nodejs/node/v24.15.0/deps/sqlite/sqlite3.h)、[Node v24 node:sqlite 文档](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) 和 [SQLite 官方 CVE 列表](https://www.sqlite.org/cves.html)。
 
-- 通过 Node.js 内置 `node:sqlite` 访问 SQLite 3.51。
-- 不使用 ORM；不使用 `better-sqlite3`。
-- 数据访问层、SQL 组织方式、事务边界、连接生命周期和 schema migration 机制仍需设计。
-- Node 24 具体补丁版本与其内置 SQLite 引擎版本需要在开发环境验收时核对，确保符合截图要求的 SQLite 3.51。
+另：Node v24.19 文档将 `node:sqlite` 标记为 Stability 1.2 - Release candidate；`DatabaseSync` 的所有 API 同步执行，数据库操作会阻塞调用线程。推荐 DB Worker Thread 隔离同步数据库访问。架构必须隔离同步数据库访问，且后续开发需锁定 Node 版本并做回归测试。参考 [Node.js v24 node:sqlite 文档](https://nodejs.org/docs/latest-v24.x/api/sqlite.html)。
 
-## 3. 逻辑模块
-
-1. **Vue 前端**：商品管理、商品详情、图片工作台、图片库、审核、回传记录、系统设置。
-2. **原生 HTTP 服务**：基于 Node.js `http` 接收请求，使用项目自写路由分发。
-3. **业务模块**：认证授权、商品查询、同步控制、任务创建、审核和回传业务。
-4. **Ozon 集成模块**：认证、API 客户端、分页、限流、重试、商品/价格/图片/库存同步。
-5. **图像生成模块**：太极 API 客户端、文生图、参考图编辑、提示词上下文构建、结果解析。
-6. **任务处理模块**：商品同步、批量生成、图片回传及回传后核验；具体队列/Worker 技术待定。
-7. **SQLite 数据访问模块**：基于 `node:sqlite` 的 SQL 执行、事务、数据模型和连接管理。
-8. **SQLite 数据库**：店铺、商品、属性、图片、价格当前值与历史、生成任务、审核、同步日志。
-9. **文件存储模块**：商品原图、运营参考图、生成结果和缩略图；存储介质待定。
-10. **审计与监控模块**：外部 API 调用记录、失败原因、任务状态、用户操作和运行健康状态。
-
-## 4. 推荐服务拓扑
-
-方案层面的初步拓扑：
+## 3. 总体逻辑架构
 
 浏览器
-→ Vue 3.5 静态前端（本地 UMD vendor 资源）
-→ Node.js 24 原生 HTTP 服务
-→ 自写路由与业务模块
-→ Node 内置 `node:sqlite`
-→ SQLite 3.51 数据库文件
+→ 本地静态前端（Vue/Element Plus/ECharts UMD）
+→ Node.js 原生 HTTP 服务
+→ 自写路由层
+→ 认证/权限与业务服务
+→ 任务编排层
+→ Ozon Seller API / 太极图像 API
+→ SQLite 数据库与私有文件存储
 
-Node.js 后端通过服务端集成模块调用 Ozon Seller API 和太极图像 API。后台任务由任务执行模块处理，队列中间件、Worker 运行方式和进程管理方式仍待确定。
+建议模块：
+1. Static UI：静态 HTML、Vue 3.5、Element Plus、ECharts。
+2. HTTP Server：原生 `http`，请求解析、路由分发、统一响应和错误处理。
+3. Auth：会话、密码校验、角色、store scope。
+4. Product Service：商品查询、商品详情和字段映射。
+5. Ozon Client：认证头、请求、分页、限流、重试、响应规范化。
+6. Sync Service：全量/手动/定时同步及分项结果。
+7. Image Generation Service：商品上下文、提示词快照、模型能力、太极 API 适配。
+8. Review Service：审核、驳回、操作审计。
+9. Upload Service：图片集计算、Ozon V2 回传、异步轮询和回读核验。
+10. Task Service：任务持久化、租约、并发、重试和恢复。
+11. Data Access：仅通过 Node 内置 `node:sqlite` 执行 SQL。
+12. File Service：原图、参考图、输出图、缩略图、导出文件。
+13. Audit/Observability：结构化日志、API 调用日志、健康状态和告警。
 
-当前截图没有指定生产操作系统、反向代理或进程守护工具，因此不将特定 Linux 发行版、Nginx 或其他代理/进程管理工具写成已确认选型。
+## 4. 前端架构
 
-## 5. 任务队列与后台执行
+- 不使用 Vite/Webpack/Rollup 等构建打包流程作为前端交付链路。
+- Vue、Element Plus、ECharts 的 UMD 文件固定版本并放入 `public/vendor/`。
+- 页面通过本地静态文件加载，不依赖 CDN。
+- 采用 Vue SPA 页面路由；路由方案可用 Vue Router UMD（是否引入需开发前确认），也可先使用轻量自写路由。
+- 前端只调用本系统同源 HTTP API，不直接调用 Ozon/太极 API。
+- 所有列表使用后端分页、筛选和排序。
+- vendor 文件保留 license、来源版本和 SHA-256 清单。
+- 离线是指前端依赖可本地加载；Ozon/太极 API 和远程图片下载仍需要网络。
 
-必须支持以下后台任务：
-- Ozon 商品全量、增量和手动同步。
-- 商品描述、属性、图片、价格、库存和内容评级的分项拉取。
-- 单商品图片生成。
-- 批量图片生成及逐商品子任务。
-- 图片回传和回传后核验。
-- 失败任务重试、部分成功处理和任务状态统计。
+## 5. 后端原生 HTTP 架构
 
-**尚未确定：** 队列中间件、Worker 实现、任务调度方式、并发控制、重试策略的具体配置和任务取消语义。不得将任何特定队列库或 Worker 框架视为已选定。
+- 使用 Node.js 24 原生 `http.createServer`。
+- 路由注册、路径参数、查询参数、JSON 请求体限制、响应序列化和错误映射由项目自行实现。
+- 不使用 Express、Koa、Fastify、NestJS 等框架。
+- 不在 Route Handler 中写复杂业务；路由只做认证、参数校验、调用 Service、响应。
+- API 统一前缀建议 `/api/v1`；成功响应和错误响应格式在 API 设计阶段统一。
+- 设置请求体最大长度、请求超时、并发连接保护和安全响应头。
+- 对图片上传使用流式写入和大小限制，不把大文件整体读入内存。
 
-## 6. 文件存储
+## 6. 数据库访问和事件循环隔离
 
-需要分别管理：
-- Ozon 商品原图。
-- 运营人员上传的参考图。
-- AI 生成图片。
-- 预览缩略图及导出临时文件。
+`node:sqlite` 的 `DatabaseSync` 为同步 API。推荐使用一个专用 DB Worker Thread：
+- DB Worker 独占 SQLite 数据库句柄。
+- HTTP 主线程通过结构化消息请求 DB Worker 执行有限的、命名化数据操作。
+- 业务模块不直接持有 DatabaseSync 句柄，不允许从多个模块随意创建数据库连接。
+- DB Worker 对写操作串行化，事务边界清晰。
+- Worker 线程只执行数据库操作，不执行图像 API 网络请求或长耗时图片处理。
+- 若 DB Worker 故障，由主进程检测、重启并恢复连接；正在执行的事务回滚，任务状态由 job lease 恢复。
+- 对查询设置分页、最大返回条数和执行耗时监控。
 
-文件应保存在非公开目录或受控对象存储中；数据库保存元数据和存储标识。具体采用本地私有目录还是对象存储、保留周期、容量策略和备份方式待确认。
+这是推荐方案；如用户希望更简单的单线程访问，必须以压测证明同步 DB 操作不会阻塞 HTTP 服务。
 
-## 7. 关键工程要求
+## 7. 后台任务与 Worker
 
-- Ozon 和图像 API 调用均由 Node.js 服务端发起。
-- 使用自写路由，不在前端页面散落外部 API 请求。
-- 所有外部请求设置超时、错误分类、限流和有限重试策略。
-- 批量任务按商品/图片维度保存子任务，部分失败不丢失已成功结果。
-- 每次生成保存模型、提示词、输入图片版本和输出文件引用。
-- 每次回传保存目标店铺、Offer ID、图片顺序、API 响应和核验状态。
-- 多店铺数据访问必须始终以 store_id 限定。
-- 数据库访问统一使用 Node 内置 `node:sqlite`；不引入 ORM 或原生数据库扩展依赖。
-- SQLite 并发写入、锁等待、事务、备份恢复和 Node 事件循环影响需要纳入方案及验收测试。
+推荐使用 SQLite 持久化任务表 + Node 内置 `worker_threads`，首期不引入 Redis/BullMQ：
+- 所有耗时工作先落任务表，再由 Worker 领取。
+- Worker 处理 Ozon/太极 API 网络调用（异步 I/O）和文件流。
+- DB Worker 独立处理数据库事务。
+- 任务使用 lease_owner、lease_until、heartbeat_at，服务崩溃后租约过期可重新领取。
+- 一个店铺的全量同步同一时间最多一个。
+- 生图批次拆分为商品子任务；每个商品/图片类型/输出组独立状态。
+- 并发值按供应商限额和实测配置，默认保守，不能写死高并发。
+- 服务重启后恢复 queued/retry_wait/lease 过期任务。
+- 任务取消：未执行任务可立即取消；已提交供应商任务仅在供应商支持取消时调用取消接口，否则标记 cancel_requested，待结果返回后不自动回传。
 
-## 8. 尚待确认的架构事项
+## 8. 文件存储
 
-1. 后台队列和 Worker 技术选型。
-2. 文件存储采用本地私有目录还是对象存储。
-3. 是否需要缓存，以及缓存用途。
-4. SQLite schema migration / 数据库版本管理方式。
-5. 用户认证、会话管理、角色权限和多店铺授权边界。
-6. 生产操作系统、反向代理、TLS 证书、Node 进程守护和自动重启方式。
-7. 日志、监控、告警、备份和恢复方案。
-8. SQLite 的 WAL、busy timeout、事务、连接/数据库句柄管理和多进程访问策略。
-9. Node.js 24 具体补丁版本及其内置 SQLite 版本核验。
-10. SQLite 3.51 下价格精度、JSON 数据、索引和数据量增长的物理设计。
-11. `public/vendor/` 中 UMD 文件的具体版本、来源、文件清单和校验方式。
+首期建议本机私有目录（非 public）+ 存储抽象：
+- 商品原图、运营参考图、生成结果、缩略图、ZIP 导出分别归档。
+- 数据库保存 storage_key、MIME、尺寸、大小、SHA-256、来源和关联实体。
+- 用户浏览器只能通过权限检查后的受控下载路由访问文件。
+- 原图下载 Ozon URL 前执行域名 allowlist、HTTPS、DNS/IP 私网拦截和大小限制。
+- 未来多服务器或容量增长时，再迁移到对象存储，不改变业务资产 ID。
 
-## 9. 开发授权边界
+## 9. 缓存
 
-当前只完成技术方案设计。未经用户明确确认完整方案并明确授权，不得初始化工程、创建应用源码、编写数据库迁移、API Client、Worker 或其他实现代码。
+首期不引入 Redis：
+- 商品列表、价格和任务状态以 SQLite 为准。
+- 可使用进程内短时缓存保存静态配置、状态字典和模型能力信息。
+- 任何可变商品数据都不允许出现长时间缓存与数据库不一致。
+- 多实例/高并发需要时再评估 Redis；当前 SQLite 单文件架构不适合多节点共享写。
+
+## 10. API 集成边界
+
+- Ozon 和太极 API 均由 Node 服务端调用。
+- Ozon Seller API 使用 Client-Id + Api-Key；凭证加密保存。
+- 太极 API 适配器以正式文档为准，未知端点/模型/参数不预设。
+- 外部 API 统一处理超时、错误分类、限流、重试和 request_id。
+- 写操作必须有用户确认、请求快照、任务 ID 和结果核验。
+
+## 11. 安全、部署和运维
+
+详见：
+- [安全与权限](security.md)
+- [文件存储](file-storage.md)
+- [队列与任务执行](queue-worker.md)
+- [部署与运维](deployment-operations.md)
+
+推荐单机部署，Linux + Nginx（或 Caddy）反向代理 + systemd 管理 Node 进程；该项为建议，不是用户已确认生产环境。SQLite 文件放本地持久化磁盘，不放网络共享盘。
+
+## 12. 方案边界
+
+已确认：前端、Node 原生 HTTP、自写路由、SQLite + node:sqlite、不用 ORM/原生扩展。
+推荐待确认：DB Worker、SQLite job queue、私有本地文件目录、无 Redis、Linux + Nginx + systemd、角色权限方案。
+未验证：太极 API、Ozon 店铺权限和实际响应、Node/SQLite 精确版本。

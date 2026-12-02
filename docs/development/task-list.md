@@ -1,27 +1,29 @@
 # 开发任务清单
 
+> **2026-12-02 最新移交决定：** 用户要求直接移交桌面 Agent 进入 AI 图像工作台开发，并由当前聊天拟定交接指令。此前 Plan-only 约束对本聊天仍有效；桌面 Agent 接收到用户正式开发交接指令后，允许在 AI 图像工作台专项 v1.2 范围内创建工程、编写代码、安装依赖、初始化本地数据库、启动本地测试及执行测试。以下历史 Plan-only 表述不应阻止该已授权的桌面开发任务。真实收费生图、真实 Ozon 图片写入、生产部署及不可逆操作仍需单独授权。当前仅完成交接准备，尚无桌面 Agent 启动或源码完成的证据。详见 `chat-history/2026-12-02-desktop-agent-handoff.md`。
+
 ## 当前阶段与授权门槛（强制）
 
-当前处于**Agent 方案完善阶段（Plan-only）**。用户已明确授权 Agent 完善全部方案文档；本阶段只允许需求审查、API 文档核验、技术/数据库/流程/安全/测试/部署设计和文档更新。
+当前处于**ChatGPT 直接完善方案阶段（Plan-only）**。用户明确要求由当前助手代替外部 Agent 完成全部方案；只允许需求审查、API 文档核验、技术/数据库/流程/安全/测试/部署设计和文档更新。
 
 **当前 Plan-only 授权不包含代码开发：不得创建工程、编写或修改应用源码/脚本/迁移/Worker/API Client，不得安装依赖、运行服务或调用真实 API。** 任务清单中的实现任务仅用于未来规划，不代表已获得开发授权。代码开发须等用户审核完整方案后另行明确授权。
 
 只有完整方案交付、用户明确确认并明确授权后，才将状态切换到代码开发阶段。
 
 ## A0. 完整方案阶段待交付
-- [ ] 完整 PRD：页面、角色权限、字段、交互、业务规则和异常状态。
-- [ ] 端到端业务流程及状态机。
-- [ ] Ozon API 逐接口请求/响应契约和字段映射核验。
-- [ ] 太极文生图与参考图编辑 API 契约核验。
+- [x] PRD 首版：页面、角色权限、字段、交互、业务规则和异常状态（待用户审核）。
+- [x] 端到端业务流程及状态机首版。
+- [ ] Ozon API 逐接口请求/响应契约和字段映射：部分 Schema 已核验，图片 V2/360 图与真实店铺验证待完成。
+- [x] 太极文生图基础契约已依据 2026-11-29 文档整理；[ ] 参考图编辑 endpoint/multipart 和模型能力待太极确认。
 - [x] 核心技术栈已确认：Vue 3.5 + Element Plus 2.9 + ECharts 5.5（UMD 放 public/vendor、不打包、可离线）；Node.js 24 + 原生 http（自写路由、不用框架）；SQLite 3.51 + Node 内置 node:sqlite（零原生依赖、不用 better-sqlite3）。
-- [ ] 补齐队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、生产操作系统/反向代理、进程管理、监控和备份方案；核验 Node 24 内置 SQLite 版本。
-- [ ] 数据库物理模型：字段类型、主外键、约束、索引和迁移策略（仅设计，不编写迁移代码）。
-- [ ] 文件存储、队列、Worker 和并发/限流方案。
-- [ ] 用户角色、店铺隔离、密钥加密和审计安全方案。
-- [ ] 失败重试、幂等、取消、部分成功和补偿方案。
-- [ ] 测试计划、测试用例和每项功能验收标准。
-- [ ] 部署、监控、备份、恢复和回滚方案。
-- [ ] Agent 开发任务拆分、依赖关系、交付顺序和风险清单。
+- [ ] 队列/Worker、文件存储、缓存、SQLite schema migration、认证权限、部署 OS/反向代理、监控和备份方案待用户确认；Node/SQLite 版本冲突待确认。
+- [x] 数据库物理模型首版：字段、主外键、约束、索引和迁移策略（仅设计，未编写迁移代码）。
+- [x] 文件存储、队列、Worker 和并发/限流推荐方案。
+- [x] 用户角色、店铺隔离、密钥加密和审计安全方案。
+- [x] 失败重试、幂等、取消、部分成功和补偿方案。
+- [x] 测试计划、测试用例和功能验收标准首版。
+- [x] 部署、监控、备份、恢复和回滚推荐方案（待用户确认）。
+- [x] Agent 开发任务拆分、依赖关系、交付顺序和风险清单。
 - [ ] 方案文档交叉检查并由用户正式确认。
 - [ ] 用户明确授权进入代码开发。
 
@@ -139,21 +141,51 @@
 - [ ] 对尚未取得原文的历史 Skipped messages 补充原始导出。状态：待用户提供。
 
 
-## A1. Agent 方案完善（Plan-only，当前授权）
+## A1. Plan-only 方案完善状态（当前授权）
 
-执行说明：按 `docs/agent-handoff/plan-only-agent-brief.md` 工作；只允许方案和 Markdown 文档，不允许任何应用源码、脚本、SQL DDL/migration 或运行服务。
+执行说明：由当前 ChatGPT 执行；只允许方案和 Markdown 文档，不允许任何应用源码、脚本、SQL DDL/migration 或运行服务。
 
-- [ ] 1. PRD 完整版：页面清单、字段、交互、角色权限、业务规则、异常状态。
-- [ ] 2. 技术架构：模块边界、队列/Worker、文件存储、缓存、认证、安全、部署和运维。
-- [ ] 3. 数据库设计：SQLite 3.51 物理模型、字段类型、约束、索引、金额精度、事务、迁移、备份。
-- [ ] 4. Ozon API 对接：逐接口请求/响应契约、字段映射、分页、限流、权限、错误处理和实测计划。
-- [ ] 5. 太极图像 API 对接：文生图/参考图编辑契约、模型、参数、请求/响应、限制和错误处理；资料缺失须列出。
-- [ ] 6. 业务流程：同步、生图、审核、回传、核验、历史和异常状态机。
-- [ ] 7. 测试验收：每个功能的测试方法、前置条件、预期结果和通过标准。
-- [ ] 建立开放问题登记册，区分用户决策、API 证据缺失和技术验证事项。
-- [ ] 制定后续 Agent 开发任务依赖、阶段顺序和交付计划（只写计划，不执行）。
-- [ ] 跨文档一致性检查，清理已被最新技术栈替代的旧记录。
-- [ ] 提交方案 Draft PR 和最终审查报告，等待用户审核；不得合并。
+- [x] 1. PRD 首版：页面清单、字段、交互、角色权限、业务规则、异常状态（待用户审核）。
+- [x] 2. 技术架构首版：模块边界、队列/Worker、文件存储、缓存、安全、部署和运维；技术建议待确认。
+- [x] 3. 数据库物理模型首版：字段、约束、索引、金额精度、事务、迁移、备份；未写 DDL。
+- [ ] 4. Ozon API 对接：主要路径和部分 Schema 已核验；图片 V2/360 图和真实店铺实测仍待完成。
+- [x] 5. 太极 API 文档已取得并更新适配方案；文生图基础契约已明确。参考图编辑、真实模型权限和调用实测仍待验证。
+- [x] 6. 业务流程与状态机首版：同步、生图、审核、回传、核验、历史和异常。
+- [x] 7. 测试计划与验收标准首版；真实环境验证待授权。
+- [x] 建立开放问题登记册：docs/development/open-questions.md。
+- [x] 制定后续 Agent 开发任务依赖、阶段顺序和交付计划（只写计划，不执行）。
+- [x] 跨文档一致性检查首轮：PRD、Ozon API、价格、太极、DB、流程、测试和开放问题已更新；仍需最终审阅。
+- [x] 已提交方案 Draft PR #2 和首版自查报告；等待用户审核，不得合并。
 
 
 GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/issues/1)。
+
+
+方案文档导航：
+- PRD：docs/product/requirements.md
+- 页面规格：docs/product/ui-page-specification.md
+- 技术架构：docs/architecture/technical-architecture.md
+- 数据库：docs/architecture/database-design.md
+- Ozon API：docs/architecture/ozon-api-integration.md
+- 太极 API：docs/architecture/image-generation-integration.md
+- 流程：docs/architecture/business-workflows.md
+- 测试：docs/testing/test-plan.md、docs/testing/acceptance-criteria.md
+- 开放问题：docs/development/open-questions.md
+- 开发计划：docs/development/implementation-plan.md
+- 自查报告：docs/agent-handoff/plan-review-report.md
+
+
+## A2. 2026-11-29 新资料纳入与下一步（Plan-only）
+
+- [x] 学习 Ozon Seller API 267 路径索引，标记 Premium 搜索/分析端点。
+- [x] 学习 Ozon 价格管理说明，将 price/old_price/min_price/net_price/declared_price 五字段纳入方案。
+- [x] 学习太极 API 文档，确认 /v1/images/generations、GET /v1/models、Bearer、URL/Base64、模型分组和费用规则。
+- [x] 学习商品卡全流程规范，建立商品卡优化方案。
+- [x] 建立关键词研究、价格管理、商品卡优化、下一步安排文档。
+- [ ] 获取 Ozon 只读凭证并核验 /v1/roles、Premium 权限和关键 Schema。
+- [ ] 获取太极专用 Key 和预算，执行 GET /v1/models + 一次低成本 n=1 文生图。
+- [ ] 确认 Wordstat 导出、首个试点商品和原始富文本 JSON。
+- [ ] 确认标签字段、图片规格、参考图编辑接口和回传 V2 规则。
+- [ ] 完成高优先级业务决策；用户审核方案并另行授权代码开发。
+
+详见 `docs/development/next-steps.md`。
