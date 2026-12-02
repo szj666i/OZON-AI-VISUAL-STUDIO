@@ -12,6 +12,8 @@ import { registerTaijiRoutes } from './routes/taiji.js';
 import { registerTemplateRoutes } from './routes/templates.js';
 import { registerGenerationRoutes } from './routes/generations.js';
 import { registerReviewRoutes } from './routes/reviews.js';
+import { registerUploadRoutes } from './routes/uploads.js';
+import { registerPublicRoutes } from './routes/public.js';
 import { registerSystemRoutes } from './routes/system.js';
 import {
   applySecurityHeaders, parseCookies, readBody, readJson, sendError, sendJson,
@@ -49,6 +51,8 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
   registerTemplateRoutes(router);
   registerGenerationRoutes(router);
   registerReviewRoutes(router);
+  registerUploadRoutes(router);
+  registerPublicRoutes(router);
 
   return async function handle(req, res) {
     const requestId = crypto.randomUUID();
@@ -110,7 +114,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
       };
 
       const result = await route.handler(ctx);
-      if (res.writableEnded) return;
+      if (result === null || res.writableEnded) return;
 
       if (result && typeof result === 'object' && ('body' in result || 'status' in result)) {
         sendJson(res, result.status || 200, result.body ?? { ok: true });
@@ -122,6 +126,7 @@ export function createApp({ db, config, logger, runner, startedAt = Date.now() }
       logger.error?.('request failed', {
         requestId, method: req.method, path: url.pathname, status,
         message: err.message,
+        stack: err.stack ? String(err.stack).slice(0, 900) : undefined,
       });
       if (!res.headersSent) sendError(res, err, requestId);
       else res.end();

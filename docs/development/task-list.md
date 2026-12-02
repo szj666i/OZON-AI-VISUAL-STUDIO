@@ -260,3 +260,17 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - [ ] 原图对比、版本追踪、收藏/废弃。
 - [ ] 审核清单字段（主体/比例/颜色/文字）细化。
 - [ ] 回传队列衔接（Phase 6）。
+
+
+## Phase 6 · Ozon 图片回传（2026-12-02 启动）
+
+- [x] product_images / ozon_upload_jobs / ozon_upload_items 迁移 008。
+- [x] 图片读取：/v2/product/pictures/info 归一化 primary_photo 数组，保存主图/画廊/颜色/360。
+- [x] 目标图片集构建与差异：replace_main / append / replace_all，主图与顺序差异。
+- [x] 回传预览（Dry-run）：当前集→目标集→V2 payload，默认不写线上。
+- [x] 真实写入开关：OZON_ALLOW_IMAGE_WRITE=1 + 管理员；V2 import → task_id 轮询 → 回读核验。
+- [x] 签名公开图片 URL（PUBLIC_BASE_URL + HMAC），供 Ozon 拉取；未配置时仅预览。
+- [x] 回传中心页面：策略选择、差异预览、目标图片集、payload 预览。
+- [x] 测试累计 55 项通过。
+- [ ] 真实测试商品回传（等待用户单独授权）。
+- [ ] 360 图/color_image 回传规则官方 Schema 复核。

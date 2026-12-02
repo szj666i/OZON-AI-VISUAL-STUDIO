@@ -23,6 +23,8 @@ export const config = {
   adminUsername: process.env.ADMIN_USERNAME || 'admin',
   adminPassword: process.env.ADMIN_PASSWORD || 'admin123',
   bodyLimitBytes: 1024 * 1024,
+  publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
+  allowOzonImageWrite: process.env.OZON_ALLOW_IMAGE_WRITE === '1',
   isProduction: (process.env.NODE_ENV || 'development') === 'production',
 };
 

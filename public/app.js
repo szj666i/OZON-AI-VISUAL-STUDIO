@@ -67,6 +67,11 @@ const App = {
     const rejectReason = ref('');
     const resultSelected = ref([]);
     const exporting = ref(false);
+    const uploadOutputs = ref([]);
+    const uploadSelected = ref([]);
+    const uploadStrategy = ref('replace_main');
+    const uploadPlan = ref(null);
+    const uploadLoading = ref(false);
     const detailDialog = ref(false);
     const passwordDialog = ref(false);
     const passwordTarget = ref(null);
@@ -116,6 +121,7 @@ const App = {
       if (route.value === '/workbench') await loadWorkbench();
       if (route.value === '/results') await loadOutputs();
       if (route.value === '/reviews') await loadReviews();
+      if (route.value === '/uploads') await loadUploadOutputs();
       if (route.value === '/tasks') await loadTasks();
       if (route.value === '/users' && user.value?.role === 'admin') await loadUsers();
     }
@@ -197,6 +203,50 @@ const App = {
         ElMessage.success('模板已创建');
         tplDialog.value = false;
         wbTemplates.value = (await api('/prompt-templates')).items || [];
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadUploadOutputs() {
+      try {
+        const data = await api('/outputs?review_status=approved&limit=100');
+        uploadOutputs.value = data.items || [];
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function onUploadSelection(rows) {
+      uploadSelected.value = rows;
+      if (rows.length > 1 && new Set(rows.map((r) => r.product_id)).size > 1) {
+        ElMessage.warning('一次只能回传一个商品的图片');
+      }
+    }
+
+    async function previewUpload() {
+      if (!uploadSelected.value.length) { ElMessage.warning('请选择审核通过的图片'); return; }
+      if (new Set(uploadSelected.value.map((r) => r.product_id)).size > 1) {
+        ElMessage.error('请只选择一个商品的图片'); return;
+      }
+      uploadLoading.value = true;
+      try {
+        uploadPlan.value = await api('/uploads/preview', { method: 'POST', body: {
+          product_id: uploadSelected.value[0].product_id,
+          output_ids: uploadSelected.value.map((r) => r.id),
+          strategy: uploadStrategy.value,
+        } });
+        ElMessage.success('预览已生成');
+      } catch (e) { ElMessage.error(e.message); }
+      finally { uploadLoading.value = false; }
+    }
+
+    async function submitUpload() {
+      if (!uploadPlan.value) return;
+      try {
+        await api('/uploads', { method: 'POST', body: {
+          product_id: uploadSelected.value[0].product_id,
+          output_ids: uploadSelected.value.map((r) => r.id),
+          strategy: uploadStrategy.value,
+          live: true,
+        } });
+        ElMessage.success('已提交回传任务');
       } catch (e) { ElMessage.error(e.message); }
     }
 
@@ -469,8 +519,10 @@ const App = {
 
     function go(index) { location.hash = '#' + index; }
 
+    const uploadPlanText = computed(() => uploadPlan.value ? JSON.stringify(uploadPlan.value.payload, null, 2) : '');
+
     const current = computed(() => ROUTES.find((r) => r.key === route.value) || ROUTES[0]);
-    const isPlaceholder = computed(() => ['/uploads', '/logs'].includes(route.value));
+    const isPlaceholder = computed(() => ['/logs'].includes(route.value));
 
     window.addEventListener('hashchange', async () => {
       route.value = parseHash();
@@ -489,6 +541,7 @@ const App = {
       tplDialog, tplForm, outputs, outputsLoading,
       reviews, reviewsLoading, reviewTab, rejectDialog, rejectTarget, rejectReason,
       resultSelected, exporting,
+      uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
       syncing, productDetail, detailDialog,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
@@ -497,6 +550,7 @@ const App = {
       loadProducts, syncProducts, openProduct, loadTaiji, saveTaiji, refreshTaijiModels,
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
       loadReviews, approveReview, openReject, submitReject, onResultSelection, exportZip,
+      loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -736,6 +790,71 @@ const App = {
           </el-dialog>
         </div>
 
+
+
+        <!-- 回传中心 -->
+        <div v-else-if="route === '/uploads'">
+          <div class="page-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0 0 4px;">Ozon 图片回传</h3>
+                <span class="muted">仅审核通过的图片可回传；Ozon V2 为完整图片集替换，必须先预览差异再二次确认。</span>
+              </div>
+              <el-button @click="loadUploadOutputs">刷新</el-button>
+            </div>
+
+            <div class="row-gap" style="margin-bottom:12px;">
+              <span class="muted">回传策略：</span>
+              <el-radio-group v-model="uploadStrategy" size="small">
+                <el-radio-button label="replace_main">替换主图（旧主图保留到画廊）</el-radio-button>
+                <el-radio-button label="append">追加到画廊</el-radio-button>
+                <el-radio-button label="replace_all">全部替换（谨慎）</el-radio-button>
+              </el-radio-group>
+              <el-button type="primary" :loading="uploadLoading" @click="previewUpload">生成差异预览</el-button>
+            </div>
+
+            <el-table :data="uploadOutputs" @selection-change="onUploadSelection" empty-text="暂无审核通过的图片">
+              <el-table-column type="selection" width="46" />
+              <el-table-column label="图片" width="100">
+                <template #default="{ row }">
+                  <el-image v-if="row.url" :src="row.url" fit="cover" style="width:72px;height:72px;border-radius:8px;"
+                    :preview-src-list="[row.url]" preview-teleported />
+                </template>
+              </el-table-column>
+              <el-table-column prop="offer_id" label="Offer ID" width="180" />
+              <el-table-column prop="name_ru" label="商品名称" min-width="260" show-overflow-tooltip />
+              <el-table-column prop="review_status" label="审核" width="100" />
+            </el-table>
+          </div>
+
+          <div v-if="uploadPlan" class="page-card" style="margin-top:16px;">
+            <h3 style="margin:0 0 10px;">差异预览（Job #{{ uploadPlan.job_id }}）</h3>
+            <el-alert type="warning" :closable="false" style="margin-bottom:12px;"
+              :title="uploadPlan.public_url_ready ? '已配置公网图片地址，可提交真实回传（需管理员授权）' : '未配置 PUBLIC_BASE_URL：当前仅生成预览，Ozon 无法拉取本地图片'" />
+            <el-descriptions :column="3" border size="small">
+              <el-descriptions-item label="主图变化">{{ uploadPlan.diff.primary_changed ? '是' : '否' }}</el-descriptions-item>
+              <el-descriptions-item label="图片数（前→后）">{{ uploadPlan.diff.count_before }} → {{ uploadPlan.diff.count_after }}</el-descriptions-item>
+              <el-descriptions-item label="新增 / 删除">{{ uploadPlan.diff.added.length }} / {{ uploadPlan.diff.removed.length }}</el-descriptions-item>
+            </el-descriptions>
+
+            <div style="margin-top:14px;">
+              <div class="muted" style="margin-bottom:6px;">目标图片集（{{ uploadPlan.diff.count_after }} 张）</div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <el-image v-for="(u, i) in uploadPlan.diff.kept.concat(uploadPlan.diff.added)" :key="i" :src="u" fit="cover"
+                  style="width:96px;height:96px;border-radius:8px;border:1px solid #eee;"
+                  :preview-src-list="uploadPlan.diff.kept.concat(uploadPlan.diff.added)" preview-teleported />
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div class="muted" style="margin-bottom:6px;">Ozon V2 请求预览</div>
+              <pre style="background:#f7f9fc;border-radius:8px;padding:10px;font-size:12px;max-height:220px;overflow:auto;">{{ uploadPlanText }}</pre>
+            </div>
+
+            <el-button type="danger" style="margin-top:12px;" @click="submitUpload">确认并提交真实回传</el-button>
+            <span class="muted" style="margin-left:10px;">真实写入需设置 OZON_ALLOW_IMAGE_WRITE=1，且仅管理员可执行。</span>
+          </div>
+        </div>
 
         <!-- 审核中心 -->
         <div v-else-if="route === '/reviews'">
