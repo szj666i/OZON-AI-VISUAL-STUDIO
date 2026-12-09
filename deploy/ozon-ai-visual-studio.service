@@ -1,0 +1,21 @@
+[Unit]
+Description=Ozon AI Visual Studio (Ozon 智图工坊)
+After=network.target
+
+[Service]
+Type=simple
+User=ozon
+Group=ozon
+WorkingDirectory=/opt/ozon-ai-visual-studio
+EnvironmentFile=/opt/ozon-ai-visual-studio/.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ozon-ai-visual-studio/data /opt/ozon-ai-visual-studio/storage /opt/ozon-ai-visual-studio/backups
+
+[Install]
+WantedBy=multi-user.target

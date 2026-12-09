@@ -8,7 +8,7 @@
 
 > **当前范围（2026-11-30）：仅推进 AI 图像工作台。** 商品卡全流程优化、关键词研究、俄语标题/描述、富文本 JSON、独立价格管理等暂缓到后续版本。相关方案文档保留作未来参考，不属于当前开发范围。
 
-> **当前执行阶段：Plan-only。** 方案文档提交在独立分支并建立 Draft PR；应用源码尚未开始编写。未经用户另行明确授权，不得创建工程、编写业务代码、安装依赖或运行服务。
+> **当前执行阶段：Phase 1–6 已实现，Phase 7 测试与部署准备。** 开发分支 `feature/ai-image-workbench`；单元/接口/E2E 测试 56 项通过。真实收费生图与真实 Ozon 图片写入仍需单独授权。
 
 ## 当前 GitHub 状态
 
@@ -27,6 +27,31 @@
 5. [聊天记录归档](chat-history/README.md)。
 
 所有实质性的需求、技术、数据库、决策、任务、范围和进度变化都应同步到对应文档并提交 Git。
+
+## 本地开发快速开始（Phase 1）
+
+```bash
+npm start          # 启动本地服务（默认 http://127.0.0.1:8790）
+npm test           # 运行单元/接口测试
+npm run migrate     # 查看/执行数据库迁移
+npm run backup      # 备份数据库与私有文件
+npm run healthcheck # 健康检查
+```
+
+首次启动会创建初始管理员（默认 `admin / admin123`，可用 `.env` 覆盖），数据库位于 `data/app.db`，私有文件目录为 `storage/`。复制 `.env.example` 为 `.env` 并设置 `APP_SECRET`，否则重启后会话与已加密凭证会失效。
+
+本机实测运行时为 Node 24.14.0、内置 SQLite 3.51.2，与方案讨论中的 24.22.3 / 3.54.1 存在差异，详见 `docs/development/desktop-agent-takeover.md`。
+
+## 已实现功能（Phase 1–6）
+
+- 登录/角色/CSRF、店铺管理（凭证 AES-256-GCM 加密）、审计日志、持久任务队列、用户管理
+- Ozon 商品全量同步（列表/详情/属性/库存/评级/描述）、商品列表与详情页
+- 太极配置、模型发现、文生图适配层（URL/Base64）
+- AI 图像工作台：单/批量、主图/场景/卖点、模板变量、Mock 全链路、结果落盘
+- 审核中心（通过/驳回/理由/历史）、结果库（预览/下载/ZIP）
+- Ozon 图片回传：图片集读取、目标集差异预览、签名公开 URL、受控真实写入与回读核验
+- 备份/健康检查脚本、部署与运维手册：[runbook.md](docs/operations/runbook.md)
+- 安全自查：[security-review.md](docs/operations/security-review.md)
 
 ## 当前唯一开发范围：AI 图像工作台
 
