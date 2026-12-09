@@ -1,4 +1,4 @@
-import { createBatch, getBatch } from '../services/generation-batch.js';
+import { createBatch, getBatch, listBatches } from '../services/generation-batch.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { cancelBatch, retryFailedBatchTasks } from '../services/generation-retry.js';
 import { previewPrompts } from '../services/prompt-preview.js';
@@ -70,6 +70,13 @@ export function registerGenerationRoutes(router) {
         })),
       },
     };
+  });
+
+  router.get('/api/v1/generations', async (ctx) => {
+    const storeId = ctx.query.get('store_id') ? Number(ctx.query.get('store_id')) : await defaultStore(ctx);
+    if (ctx.user.role !== 'admin' && !ctx.user.storeIds?.includes(storeId)) throw forbidden('无权访问该店铺');
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit') || 20)));
+    return { body: { items: await listBatches(ctx.db, storeId, limit) } };
   });
 
   router.post('/api/v1/generations/preview', async (ctx) => {

@@ -104,3 +104,28 @@ test('批次详情 API 返回任务与输出', async (t) => {
   assert.equal(r.json.outputs.length, 1);
   assert.match(r.json.outputs[0].url, /\/assets\/\d+\/content/);
 });
+
+
+test('批次列表按店铺隔离', async (t) => {
+  const { db, admin, storeId, productId } = await setup(t);
+  const store2 = await admin.request('/api/v1/stores', {
+    method: 'POST', body: { store_code: 'second', store_name: 'Second', client_id: '3', api_key: '4' },
+  });
+  const storeId2 = store2.json.store.id;
+  const ts = new Date().toISOString();
+  const p2 = await db.run(
+    `INSERT INTO products (store_id, offer_id, product_id, sku, name_ru, images_json, raw_json, created_at, updated_at)
+     VALUES (?, 'OFF-2', 112, 223, 'Товар 2', '[]', '{}', ?, ?)`, [storeId2, ts, ts],
+  );
+  const b1 = await createBatch(db, { storeId, productIds: [productId], imageType: 'scene', model: 'm1' });
+  const b2 = await createBatch(db, { storeId: storeId2, productIds: [p2.lastInsertRowid], imageType: 'scene', model: 'm2' });
+
+  const list1 = await admin.request(`/api/v1/generations?store_id=${storeId}`);
+  assert.equal(list1.status, 200);
+  assert.ok(list1.json.items.some((b) => b.id === b1.batchId));
+  assert.ok(!list1.json.items.some((b) => b.id === b2.batchId));
+
+  const list2 = await admin.request(`/api/v1/generations?store_id=${storeId2}`);
+  assert.ok(list2.json.items.some((b) => b.id === b2.batchId));
+  assert.ok(!list2.json.items.some((b) => b.id === b1.batchId));
+});

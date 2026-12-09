@@ -1,6 +1,6 @@
 # 验收状态（2026-12-02）
 
-分支：`feature/ai-image-workbench`。测试：`npm test` 共 **65 项**（含 E2E 冒烟、安全限流、性能）。
+分支：`feature/ai-image-workbench`。测试：`npm test` 共 **74 项**（含 E2E 冒烟、安全限流、性能、多店铺隔离）。
 
 | 阶段 | 验收项 | 状态 | 证据 |
 |---|---|---|---|
@@ -12,6 +12,8 @@
 | Phase 6 | 图片集读取、目标集差异、回传预览、签名公开 URL、受控写入与回读核验 | ✅（预览/桩） | `tests/uploads.test.js`；真实主店 7→8 张预览 |
 | Phase 7 | E2E 冒烟、备份/健康检查脚本、部署运维手册、安全清单 | ✅ | `tests/e2e.test.js`、`scripts/backup.mjs`、`docs/operations/runbook.md` |
 | 加固 | 登录限流、生成图 URL SSRF 校验、安全自查、1,200 商品/20 商品批量性能 | ✅ | `tests/security.test.js`、`tests/perf.test.js`、`docs/operations/security-review.md` |
+| 多店铺 | 店铺切换、商品/工作台/审核/回传/日志隔离、用户店铺授权 | ✅ | `tests/store-access.test.js`、`tests/generation.test.js`；备店 689 / 主店 1,944 商品 |
+| 运维 | systemd/Nginx/启动脚本、metrics、健康队列、日志筛选 | ✅ | `deploy/`、`scripts/start.*`、`GET /system/metrics` |
 
 ## 未完成 / 待外部条件
 

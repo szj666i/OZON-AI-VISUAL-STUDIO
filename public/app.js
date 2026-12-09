@@ -96,6 +96,7 @@ const App = {
     const uploadJobDialog = ref(false);
     const batchDialog = ref(false);
     const batchDetail = ref(null);
+    const batches = ref([]);
     const storeAssignDialog = ref(false);
     const storeAssignTarget = ref(null);
     const storeAssignIds = ref([]);
@@ -195,7 +196,15 @@ const App = {
       try {
         wbTemplates.value = (await api('/prompt-templates')).items || [];
         await searchWbProducts();
+        await loadBatches();
       } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function loadBatches() {
+      try {
+        const q = currentStoreId.value ? `?store_id=${currentStoreId.value}` : '';
+        batches.value = (await api('/generations' + q)).items || [];
+      } catch (e) { /* 无店铺时忽略 */ }
     }
 
     async function searchWbProducts() {
@@ -273,7 +282,7 @@ const App = {
           }
         }
       } catch (e) { ElMessage.error(e.message); }
-      finally { wbLoading.value = false; }
+      finally { wbLoading.value = false; await loadBatches(); }
     }
 
     async function createWbTemplate() {
@@ -372,10 +381,11 @@ const App = {
       } catch (e) { ElMessage.error(e.message); }
     }
 
-    async function openBatchDetail() {
-      if (!wbBatch.value) return;
+    async function openBatchDetail(id) {
+      const target = id || wbBatch.value?.id;
+      if (!target) return;
       try {
-        batchDetail.value = await api(`/generations/${wbBatch.value.id}`);
+        batchDetail.value = await api(`/generations/${target}`);
         batchDialog.value = true;
       } catch (e) { ElMessage.error(e.message); }
     }
@@ -385,7 +395,7 @@ const App = {
       try {
         if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50'
           + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : '')
-          + (logStatus.value ? `&status=${logStatus.value}` : '')).items || [];
+          + (logStatus.value ? `&status=${logStatus.value}` : ''))).items || [];
         else if (logTab.value === 'api') apiLogs.value = (await api('/logs/api?limit=100')).items || [];
         else auditLogs.value = (await api('/logs/audit?limit=100')).items || [];
       } catch (e) { ElMessage.error(e.message); }
@@ -755,14 +765,14 @@ const App = {
       logTab, logStatus, syncLogs, apiLogs, auditLogs, logsLoading,
       uploadJobs, uploadJobDetail, uploadJobDialog, batchDialog, batchDetail,
       storeAssignDialog, storeAssignTarget, storeAssignIds, allStores,
-      taskDetailDialog, taskDetail,
+      taskDetailDialog, taskDetail, batches,
       syncing, productDetail, detailDialog, nameZhDraft,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
       doLogin, doLogout, loadStores, loadHealth, openStoreDialog, saveStore, testStore, go,
       loadTasks, cancelTask, retryTask, loadUsers, openUserDialog, saveUser, updateUser,
       loadProducts, syncProducts, openProduct, saveNameZh, loadTaiji, saveTaiji, refreshTaijiModels,
-      loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
+      loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs, loadBatches,
       onTemplateChange, previewPrompts, cancelBatch,
       loadReviews, openApprove, submitApprove, openReject, submitReject, onResultSelection, exportZip,
       openCompare, toggleFavorite, toggleDiscard, onStoreChange,
@@ -997,6 +1007,28 @@ const App = {
               </div>
             </el-col>
           </el-row>
+
+          <div class="page-card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;">批次历史</h3>
+              <el-button size="small" @click="loadBatches">刷新</el-button>
+            </div>
+            <el-table :data="batches" size="small" empty-text="暂无生成批次">
+              <el-table-column prop="id" label="#" width="70" />
+              <el-table-column prop="image_type" label="类型" width="120" />
+              <el-table-column prop="model_id" label="模型" width="150" show-overflow-tooltip />
+              <el-table-column prop="status" label="状态" width="150" />
+              <el-table-column prop="success_count" label="成功" width="70" />
+              <el-table-column prop="failed_count" label="失败" width="70" />
+              <el-table-column prop="output_count" label="输出" width="70" />
+              <el-table-column prop="created_at" label="创建时间" width="180" />
+              <el-table-column label="操作" width="90" fixed="right">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="openBatchDetail(row.id)">详情</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
 
           <el-dialog v-model="tplDialog" title="新建提示词模板" width="620px">
             <el-form label-width="90px">

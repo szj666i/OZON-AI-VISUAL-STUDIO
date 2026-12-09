@@ -7,7 +7,7 @@
 | 仓库 | szj666i/OZON-AI-VISUAL-STUDIO |
 | 开发分支 | `feature/ai-image-workbench` |
 | 基线 | `docs/assistant-plan-completion` @ `bd8e82b` |
-| 测试 | `npm test` 72 项通过 |
+| 测试 | `npm test` 74 项通过 |
 | 运行 | `npm start` → `http://127.0.0.1:8790` |
 | PR | [#3 feat: AI 图像工作台 Phase 1–7](https://github.com/szj666i/OZON-AI-VISUAL-STUDIO/pull/3)（基于 `docs/assistant-plan-completion`，未合并） |
 | 文档 | `docs/operations/runbook.md`、`docs/operations/security-review.md`、`docs/testing/acceptance-status.md` |
@@ -29,7 +29,7 @@
 
 ### Phase 4 图像工作台
 - 上下文构建、模板/版本、提示词预览、单/批量、Mock 全链路
-- 任务中心、批次详情、失败重试、取消
+- 任务中心、批次历史/详情、失败重试、取消
 
 ### Phase 5 结果与审核
 - 结果库、原图对比、收藏/废弃、下载/ZIP

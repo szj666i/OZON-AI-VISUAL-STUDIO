@@ -158,6 +158,15 @@ export async function refreshBatchStatus(db, batchId) {
   );
 }
 
+export async function listBatches(db, storeId, limit = 20) {
+  return db.all(
+    `SELECT b.*, (SELECT COUNT(*) FROM generation_outputs o
+                   WHERE o.generation_task_id IN (SELECT id FROM generation_tasks t WHERE t.batch_id = b.id)) AS output_count
+       FROM generation_batches b WHERE b.store_id = ? ORDER BY b.id DESC LIMIT ?`,
+    [storeId, limit],
+  );
+}
+
 export async function getBatch(db, id) {
   const batch = await db.get('SELECT * FROM generation_batches WHERE id = ?', [id]);
   if (!batch) throw notFound('批次不存在');
