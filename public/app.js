@@ -86,6 +86,7 @@ const App = {
     const uploadPlan = ref(null);
     const uploadLoading = ref(false);
     const logTab = ref('sync');
+    const logStatus = ref('');
     const syncLogs = ref([]);
     const apiLogs = ref([]);
     const auditLogs = ref([]);
@@ -382,7 +383,9 @@ const App = {
     async function loadLogs() {
       logsLoading.value = true;
       try {
-        if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50' + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : ''))).items || [];
+        if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50'
+          + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : '')
+          + (logStatus.value ? `&status=${logStatus.value}` : '')).items || [];
         else if (logTab.value === 'api') apiLogs.value = (await api('/logs/api?limit=100')).items || [];
         else auditLogs.value = (await api('/logs/audit?limit=100')).items || [];
       } catch (e) { ElMessage.error(e.message); }
@@ -749,7 +752,7 @@ const App = {
       resultSelected, exporting, includeDiscarded, compareDialog, compareOutput,
       approveDialog, approveTarget, checklist,
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
-      logTab, syncLogs, apiLogs, auditLogs, logsLoading,
+      logTab, logStatus, syncLogs, apiLogs, auditLogs, logsLoading,
       uploadJobs, uploadJobDetail, uploadJobDialog, batchDialog, batchDetail,
       storeAssignDialog, storeAssignTarget, storeAssignIds, allStores,
       taskDetailDialog, taskDetail,
@@ -1456,7 +1459,14 @@ const App = {
                 <h3 style="margin:0 0 4px;">日志</h3>
                 <span class="muted">同步任务、外部 API 调用与操作审计；API Key 等敏感字段已脱敏。</span>
               </div>
-              <el-button @click="loadLogs">刷新</el-button>
+              <div class="row-gap">
+                <el-select v-if="logTab === 'sync'" v-model="logStatus" placeholder="全部状态" clearable style="width:130px" @change="loadLogs">
+                  <el-option label="成功" value="succeeded" />
+                  <el-option label="失败" value="failed" />
+                  <el-option label="进行中" value="running" />
+                </el-select>
+                <el-button @click="loadLogs">刷新</el-button>
+              </div>
             </div>
 
             <el-tabs v-model="logTab" @tab-change="loadLogs">

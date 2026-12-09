@@ -334,3 +334,11 @@ GitHub Agent 任务入口：[#1 完成 Ozon 智图工坊七项完整方案](http
 - [x] 商品/工作台/审核/结果库/回传/日志按 store_id 隔离。
 - [x] 同店同步互斥（不同店铺可并行），/outputs 支持 store_id 过滤。
 - [x] 备店 `shop3`（3152558）真实同步 689 商品，主店 1,944 商品互不影响。
+
+
+## 部署与监控（2026-12-09）
+
+- [x] systemd 单元、Nginx HTTPS 示例、Linux/Windows 启动脚本。
+- [x] `GET /api/v1/system/metrics`：表计数、数据库大小、存储占用、磁盘剩余（管理员）。
+- [x] 健康检查增加队列 queued/running/failed。
+- [x] 同步日志按状态过滤。

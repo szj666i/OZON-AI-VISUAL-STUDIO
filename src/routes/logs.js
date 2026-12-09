@@ -11,9 +11,15 @@ export function registerLogRoutes(router) {
     const storeId = ctx.query.get('store_id') ? Number(ctx.query.get('store_id')) : null;
     if (storeId) checkStore(ctx, storeId);
     const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit') || 30)));
-    const rows = storeId
-      ? await ctx.db.all('SELECT * FROM sync_jobs WHERE store_id = ? ORDER BY id DESC LIMIT ?', [storeId, limit])
-      : await ctx.db.all('SELECT * FROM sync_jobs ORDER BY id DESC LIMIT ?', [limit]);
+    const status = ctx.query.get('status') || '';
+    const where = [];
+    const params = [];
+    if (storeId) { where.push('store_id = ?'); params.push(storeId); }
+    if (status) { where.push('status = ?'); params.push(status); }
+    const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const rows = await ctx.db.all(
+      `SELECT * FROM sync_jobs ${clause} ORDER BY id DESC LIMIT ?`, [...params, limit],
+    );
     return { body: { items: rows } };
   });
 

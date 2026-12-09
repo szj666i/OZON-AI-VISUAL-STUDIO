@@ -38,6 +38,13 @@ npm run healthcheck       # 健康检查
 | `PUBLIC_BASE_URL` | 真实回传必填 | 公网 HTTPS 地址，Ozon 通过它拉取生成图；未配置时仅能预览 |
 | `OZON_ALLOW_IMAGE_WRITE` | 否 | `1` 才允许管理员执行真实 Ozon 图片写入，默认 `0` |
 
+## 3.1 仓库内交付物
+
+- 启动脚本：`scripts/start.sh`、`scripts/start.cmd`
+- systemd 单元：`deploy/ozon-ai-visual-studio.service`
+- Nginx 示例：`deploy/nginx.conf.example`
+- 健康检查：`npm run healthcheck`；监控指标：`GET /api/v1/system/metrics`（仅管理员）
+
 ## 4. 生产部署（建议）
 
 单机 Linux + Node + systemd + Nginx/Caddy 反向代理：

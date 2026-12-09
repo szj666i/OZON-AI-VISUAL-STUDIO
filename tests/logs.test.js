@@ -30,6 +30,39 @@ test('日志接口：同步/API/审计', async (t) => {
   }
 });
 
+test('同步日志按状态过滤；健康检查含队列；metrics 仅管理员', async (t) => {
+  const { admin, db, base } = await setup(t);
+  const ts = new Date().toISOString();
+  await db.run(
+    `INSERT INTO sync_jobs (store_id, sync_type, status, total_count, success_count, failed_count, started_at)
+     VALUES (1, 'full', 'succeeded', 10, 10, 0, ?)`, [ts],
+  );
+  const store = await db.get('SELECT id FROM stores LIMIT 1');
+  await db.run(
+    `INSERT INTO sync_jobs (store_id, sync_type, status, total_count, success_count, failed_count, started_at)
+     VALUES (?, 'full', 'failed', 10, 3, 7, ?)`, [store.id, ts],
+  );
+
+  const failed = await admin.request('/api/v1/logs/sync?status=failed');
+  assert.equal(failed.json.items.length, 1);
+  assert.equal(failed.json.items[0].status, 'failed');
+
+  const health = await admin.request('/api/v1/system/health');
+  assert.equal(typeof health.json.queue.queued, 'number');
+
+  const metrics = await admin.request('/api/v1/system/metrics');
+  assert.equal(metrics.status, 200);
+  assert.equal(typeof metrics.json.counts.products, 'number');
+  assert.ok(metrics.json.storage.bytes >= 0);
+
+  const op = client(base);
+  await admin.request('/api/v1/users', {
+    method: 'POST', body: { username: 'opmetrics', password: 'password123', role: 'operator' },
+  });
+  await op.login('opmetrics', 'password123');
+  assert.equal((await op.request('/api/v1/system/metrics')).status, 403);
+});
+
 test('非管理员不能查看 API/审计日志', async (t) => {
   const { base, admin } = await setup(t);
   await admin.request('/api/v1/users', {
