@@ -1,6 +1,6 @@
 import { requireAdmin } from '../services/auth.js';
 import {
-  changeOwnPassword, createUser, listUsers, resetPassword, updateUser,
+  changeOwnPassword, createUser, listUserStoreIds, listUsers, resetPassword, setUserStores, updateUser,
 } from '../services/users.js';
 import { recordAudit } from '../services/audit.js';
 
@@ -33,6 +33,22 @@ export function registerUserRoutes(router) {
       details: { fields: Object.keys(ctx.body || {}) },
     });
     return { body: result };
+  });
+
+  router.get('/api/v1/users/:id/stores', async (ctx) => {
+    requireAdmin(ctx);
+    return { body: { store_ids: await listUserStoreIds(ctx.db, Number(ctx.params.id)) } };
+  });
+
+  router.put('/api/v1/users/:id/stores', async (ctx) => {
+    requireAdmin(ctx);
+    const r = await setUserStores(ctx.db, Number(ctx.params.id), ctx.body?.store_ids, ctx.user.id);
+    await recordAudit(ctx.db, {
+      actorId: ctx.user.id, action: 'user.set_stores', entityType: 'user',
+      entityId: String(ctx.params.id), requestId: ctx.requestId,
+      details: { store_ids: r.store_ids },
+    });
+    return { body: r };
   });
 
   router.post('/api/v1/users/:id/password', async (ctx) => {

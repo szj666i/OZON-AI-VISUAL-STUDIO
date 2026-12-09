@@ -94,6 +94,12 @@ const App = {
     const uploadJobDialog = ref(false);
     const batchDialog = ref(false);
     const batchDetail = ref(null);
+    const storeAssignDialog = ref(false);
+    const storeAssignTarget = ref(null);
+    const storeAssignIds = ref([]);
+    const allStores = ref([]);
+    const taskDetailDialog = ref(false);
+    const taskDetail = ref(null);
     const detailDialog = ref(false);
     const nameZhDraft = ref('');
     const passwordDialog = ref(false);
@@ -315,6 +321,37 @@ const App = {
         } });
         ElMessage.success('已提交回传任务');
       } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function openStoreAssign(row) {
+      try {
+        storeAssignTarget.value = row;
+        allStores.value = (await api('/stores')).items || [];
+        storeAssignIds.value = (await api(`/users/${row.id}/stores`)).store_ids || [];
+        storeAssignDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function saveStoreAssign() {
+      try {
+        await api(`/users/${storeAssignTarget.value.id}/stores`, {
+          method: 'PUT', body: { store_ids: storeAssignIds.value },
+        });
+        ElMessage.success('店铺权限已保存');
+        storeAssignDialog.value = false;
+        await loadUsers();
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    async function openTask(row) {
+      try {
+        taskDetail.value = await api(`/tasks/${row.id}`);
+        taskDetailDialog.value = true;
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    function jsonText(v) {
+      try { return JSON.stringify(v, null, 2); } catch { return ''; }
     }
 
     async function loadUploadJobs() {
@@ -695,6 +732,8 @@ const App = {
       uploadOutputs, uploadSelected, uploadStrategy, uploadPlan, uploadLoading, uploadPlanText,
       logTab, syncLogs, apiLogs, auditLogs, logsLoading,
       uploadJobs, uploadJobDetail, uploadJobDialog, batchDialog, batchDetail,
+      storeAssignDialog, storeAssignTarget, storeAssignIds, allStores,
+      taskDetailDialog, taskDetail,
       syncing, productDetail, detailDialog, nameZhDraft,
       passwordDialog, passwordTarget, newPassword,
       current, isPlaceholder, ROUTES,
@@ -707,6 +746,7 @@ const App = {
       openCompare, toggleFavorite, toggleDiscard,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
       loadLogs, retryFailed, loadUploadJobs, openUploadJob, openBatchDetail,
+      openStoreAssign, saveStoreAssign, openTask, jsonText,
       openPasswordDialog, resetPassword, taskStatusText, taskStatusType,
     };
   },
@@ -1305,8 +1345,9 @@ const App = {
               <el-table-column label="最近错误" min-width="220" show-overflow-tooltip>
                 <template #default="{ row }">{{ row.last_error?.message || '—' }}</template>
               </el-table-column>
-              <el-table-column label="操作" width="150" fixed="right">
+              <el-table-column label="操作" width="200" fixed="right">
                 <template #default="{ row }">
+                  <el-button link type="primary" @click="openTask(row)">详情</el-button>
                   <el-button v-if="['queued','retry_wait','running'].includes(row.status)" link type="warning" @click="cancelTask(row)">取消</el-button>
                   <el-button v-if="['failed','cancelled','outcome_unknown'].includes(row.status)" link type="primary" @click="retryTask(row)">重试</el-button>
                 </template>
@@ -1346,8 +1387,9 @@ const App = {
                 </template>
               </el-table-column>
               <el-table-column prop="created_at" label="创建时间" width="180" />
-              <el-table-column label="操作" width="130" fixed="right">
+              <el-table-column label="操作" width="190" fixed="right">
                 <template #default="{ row }">
+                  <el-button link type="primary" @click="openStoreAssign(row)">店铺</el-button>
                   <el-button link type="primary" @click="openPasswordDialog(row)">重置密码</el-button>
                 </template>
               </el-table-column>
@@ -1527,6 +1569,42 @@ const App = {
       </div>
     </div>
     <el-empty v-if="!promptPreview || !promptPreview.length" description="暂无预览" :image-size="70" />
+  </el-dialog>
+
+  <el-dialog v-model="storeAssignDialog" title="店铺权限" width="440px">
+    <p class="muted" style="margin-top:0;">用户：{{ storeAssignTarget?.username }}（{{ storeAssignTarget?.role }}）</p>
+    <el-checkbox-group v-model="storeAssignIds">
+      <el-checkbox v-for="s in allStores" :key="s.id" :label="s.id" style="display:block;margin-bottom:6px;">
+        {{ s.store_name }}（{{ s.store_code }}）
+      </el-checkbox>
+    </el-checkbox-group>
+    <el-empty v-if="!allStores.length" description="还没有店铺" :image-size="60" />
+    <template #footer>
+      <el-button @click="storeAssignDialog = false">取消</el-button>
+      <el-button type="primary" @click="saveStoreAssign">保存</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="taskDetailDialog" title="任务详情" width="760px">
+    <template v-if="taskDetail">
+      <el-descriptions :column="3" border size="small">
+        <el-descriptions-item label="任务">#{{ taskDetail.task.id }}</el-descriptions-item>
+        <el-descriptions-item label="类型">{{ taskDetail.task.type }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ taskDetail.task.status }}</el-descriptions-item>
+        <el-descriptions-item label="尝试">{{ taskDetail.task.attempt_count }} / {{ taskDetail.task.max_attempts }}</el-descriptions-item>
+        <el-descriptions-item label="创建">{{ taskDetail.task.created_at }}</el-descriptions-item>
+        <el-descriptions-item label="结束">{{ taskDetail.task.finished_at || '—' }}</el-descriptions-item>
+      </el-descriptions>
+      <div class="muted" style="margin-top:10px;">Payload</div>
+      <pre style="background:#f7f9fc;border-radius:8px;padding:10px;font-size:12px;max-height:160px;overflow:auto;">{{ jsonText(taskDetail.task.payload) }}</pre>
+      <div class="muted" style="margin-top:6px;">尝试记录</div>
+      <el-table :data="taskDetail.attempts" size="small" max-height="200">
+        <el-table-column prop="attempt_no" label="#" width="60" />
+        <el-table-column prop="outcome" label="结果" width="110" />
+        <el-table-column prop="error_code" label="错误码" width="140" />
+        <el-table-column prop="error_message" label="错误" min-width="200" show-overflow-tooltip />
+      </el-table>
+    </template>
   </el-dialog>
   `,
 };

@@ -79,3 +79,31 @@ export async function resetPassword(db, id, { newPassword }) {
   await db.run('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL', [nowIso(), id]);
   return { ok: true };
 }
+
+
+export async function listUserStoreIds(db, userId) {
+  const rows = await db.all('SELECT store_id FROM user_store_roles WHERE user_id = ? ORDER BY store_id', [userId]);
+  return rows.map((r) => Number(r.store_id));
+}
+
+export async function setUserStores(db, userId, storeIds, actorId) {
+  const ids = [...new Set((storeIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const user = await db.get('SELECT id, role_key FROM users WHERE id = ?', [userId]);
+  if (!user) throw notFound('用户不存在');
+  if (ids.length) {
+    const placeholders = ids.map(() => '?').join(',');
+    const found = await db.all(`SELECT id FROM stores WHERE id IN (${placeholders})`, ids);
+    if (found.length !== ids.length) throw badRequest('存在不存在的店铺');
+  }
+  const ts = nowIso();
+  const tx = [{ sql: 'DELETE FROM user_store_roles WHERE user_id = ?', params: [userId] }];
+  for (const id of ids) {
+    tx.push({
+      sql: `INSERT INTO user_store_roles (user_id, store_id, role_key, created_at)
+            VALUES (?, ?, ?, ?)`,
+      params: [userId, id, user.role_key, ts],
+    });
+  }
+  await db.tx(tx);
+  return { user_id: userId, store_ids: ids };
+}
