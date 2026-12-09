@@ -116,6 +116,7 @@ export function registerGenerationRoutes(router) {
     const where = [];
     const params = [];
     if (ctx.query.get('product_id')) { where.push('o.product_id = ?'); params.push(Number(ctx.query.get('product_id'))); }
+    if (ctx.query.get('store_id')) { where.push('p.store_id = ?'); params.push(Number(ctx.query.get('store_id'))); }
     if (ctx.query.get('review_status')) { where.push('o.review_status = ?'); params.push(ctx.query.get('review_status')); }
     if (ctx.query.get('include_discarded') !== '1') where.push('o.is_discarded = 0');
     const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';

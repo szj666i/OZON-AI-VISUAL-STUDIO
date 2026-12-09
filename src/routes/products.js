@@ -55,7 +55,9 @@ export function registerProductRoutes(router) {
     const store = await ctx.db.get('SELECT id FROM stores WHERE id = ?', [storeId]);
     if (!store) throw notFound('店铺不存在');
     const running = await ctx.db.get(
-      `SELECT id FROM task_jobs WHERE task_type = 'ozon.product_sync' AND status IN ('queued','running','retry_wait')`,
+      `SELECT id FROM task_jobs WHERE task_type = 'ozon.product_sync' AND store_id = ?
+         AND status IN ('queued','running','retry_wait')`,
+      [storeId],
     );
     if (running) return { status: 409, body: { error: { code: 'sync_running', message: '已有商品同步任务在进行中' } } };
 

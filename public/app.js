@@ -25,6 +25,7 @@ const App = {
     const loggingIn = ref(false);
 
     const stores = ref([]);
+    const currentStoreId = ref(Number(localStorage.getItem('current_store_id')) || null);
     const storesLoading = ref(false);
     const storeDialog = ref(false);
     const storeForm = reactive({ store_code: '', store_name: '', client_id: '', api_key: '' });
@@ -152,6 +153,7 @@ const App = {
     async function afterLogin() {
       await loadHealth();
       await loadStores();
+      if (currentStoreId.value) localStorage.setItem('current_store_id', String(currentStoreId.value));
       if (route.value === '/products') await loadProducts();
       if (route.value === '/stores' && user.value?.role === 'admin') await loadTaiji();
       if (route.value === '/workbench') await loadWorkbench();
@@ -197,6 +199,7 @@ const App = {
 
     async function searchWbProducts() {
       const q = new URLSearchParams({ search: wb.search || '', limit: '30' });
+      if (currentStoreId.value) q.set('store_id', String(currentStoreId.value));
       const data = await api('/products?' + q.toString());
       wbProducts.value = data.items || [];
     }
@@ -219,6 +222,7 @@ const App = {
       previewLoading.value = true;
       try {
         const r = await api('/generations/preview', { method: 'POST', body: {
+          store_id: currentStoreId.value || undefined,
           product_ids: wbSelected.value.map((p) => p.id),
           image_type: wb.imageType,
           template_version_id: wb.templateVersionId || null,
@@ -249,6 +253,7 @@ const App = {
       wbOutputs.value = [];
       try {
         const r = await api('/generations', { method: 'POST', body: {
+          store_id: currentStoreId.value || undefined,
           product_ids: wbSelected.value.map((p) => p.id),
           image_type: wb.imageType,
           model: wb.model,
@@ -355,7 +360,7 @@ const App = {
     }
 
     async function loadUploadJobs() {
-      try { uploadJobs.value = (await api('/uploads?limit=20')).items || []; }
+      try { uploadJobs.value = (await api('/uploads?limit=20' + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : ''))).items || []; }
       catch (e) { /* 未配置店铺时忽略 */ }
     }
 
@@ -377,7 +382,7 @@ const App = {
     async function loadLogs() {
       logsLoading.value = true;
       try {
-        if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50')).items || [];
+        if (logTab.value === 'sync') syncLogs.value = (await api('/logs/sync?limit=50' + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : ''))).items || [];
         else if (logTab.value === 'api') apiLogs.value = (await api('/logs/api?limit=100')).items || [];
         else auditLogs.value = (await api('/logs/audit?limit=100')).items || [];
       } catch (e) { ElMessage.error(e.message); }
@@ -436,7 +441,7 @@ const App = {
     async function loadReviews() {
       reviewsLoading.value = true;
       try {
-        const data = await api(`/reviews/queue?status=${reviewTab.value}&limit=100`);
+        const data = await api(`/reviews/queue?status=${reviewTab.value}&limit=100` + (currentStoreId.value ? `&store_id=${currentStoreId.value}` : ''));
         reviews.value = data.items || [];
       } catch (e) { ElMessage.error(e.message); }
       finally { reviewsLoading.value = false; }
@@ -519,6 +524,15 @@ const App = {
       } catch (e) { ElMessage.error(e.message); }
     }
 
+    async function onStoreChange() {
+      localStorage.setItem('current_store_id', String(currentStoreId.value || ''));
+      if (route.value === '/products') await loadProducts();
+      if (route.value === '/workbench') await loadWorkbench();
+      if (route.value === '/reviews') await loadReviews();
+      if (route.value === '/uploads') { await loadUploadOutputs(); await loadUploadJobs(); }
+      if (route.value === '/logs') await loadLogs();
+    }
+
     async function loadProducts() {
       productLoading.value = true;
       try {
@@ -527,6 +541,7 @@ const App = {
           limit: String(productPageSize.value),
           offset: String((productPage.value - 1) * productPageSize.value),
         });
+        if (currentStoreId.value) q.set('store_id', String(currentStoreId.value));
         const data = await api('/products?' + q.toString());
         products.value = data.items || [];
         productTotal.value = data.total || 0;
@@ -540,7 +555,7 @@ const App = {
     async function syncProducts() {
       syncing.value = true;
       try {
-        const r = await api('/products/sync', { method: 'POST' });
+        const r = await api('/products/sync' + (currentStoreId.value ? `?store_id=${currentStoreId.value}` : ''), { method: 'POST' });
         const taskId = r.task_id;
         ElMessage.success(`同步任务已创建（#${taskId}）`);
         for (let i = 0; i < 60; i += 1) {
@@ -562,7 +577,7 @@ const App = {
 
     async function openProduct(row) {
       try {
-        productDetail.value = (await api(`/products/${row.id}`)).product;
+        productDetail.value = (await api(`/products/${row.id}` + (currentStoreId.value ? `?store_id=${currentStoreId.value}` : ''))).product;
         nameZhDraft.value = productDetail.value.name_zh || '';
         detailDialog.value = true;
       } catch (e) { ElMessage.error(e.message); }
@@ -570,7 +585,7 @@ const App = {
 
     async function saveNameZh() {
       try {
-        await api(`/products/${productDetail.value.id}`, { method: 'PATCH', body: { name_zh: nameZhDraft.value } });
+        await api(`/products/${productDetail.value.id}` + (currentStoreId.value ? `?store_id=${currentStoreId.value}` : ''), { method: 'PATCH', body: { name_zh: nameZhDraft.value } });
         productDetail.value.name_zh = nameZhDraft.value;
         ElMessage.success('中文名已保存');
         await loadProducts();
@@ -663,6 +678,10 @@ const App = {
       try {
         const data = await api('/stores');
         stores.value = data.items || [];
+        if (!stores.value.some((x) => x.id === currentStoreId.value)) {
+          currentStoreId.value = stores.value[0]?.id || null;
+        }
+        if (currentStoreId.value) localStorage.setItem('current_store_id', String(currentStoreId.value));
       } catch (e) {
         ElMessage.error(e.message);
       } finally {
@@ -719,7 +738,7 @@ const App = {
 
     return {
       user, csrf, loading, route, loginForm, loggingIn,
-      stores, storesLoading, storeDialog, storeForm, storeSaving,
+      stores, storesLoading, storeDialog, storeForm, storeSaving, currentStoreId,
       health, tasks, tasksLoading, taskStatusFilter, taskTypeFilter, users, userDialog, userSaving, userForm,
       products, productTotal, productLoading, productSearch, productPage, productPageSize,
       taiji, taijiSaving, taijiForm, taijiModels,
@@ -743,7 +762,7 @@ const App = {
       loadWorkbench, searchWbProducts, onWbSelection, generateImages, createWbTemplate, loadOutputs,
       onTemplateChange, previewPrompts, cancelBatch,
       loadReviews, openApprove, submitApprove, openReject, submitReject, onResultSelection, exportZip,
-      openCompare, toggleFavorite, toggleDiscard,
+      openCompare, toggleFavorite, toggleDiscard, onStoreChange,
       loadUploadOutputs, onUploadSelection, previewUpload, submitUpload,
       loadLogs, retryFailed, loadUploadJobs, openUploadJob, openBatchDetail,
       openStoreAssign, saveStoreAssign, openTask, jsonText,
@@ -785,6 +804,9 @@ const App = {
       <el-header class="header-bar" height="60px">
         <div class="header-title">{{ current.title }}</div>
         <div class="header-right">
+          <el-select v-model="currentStoreId" size="small" style="width:190px" @change="onStoreChange">
+            <el-option v-for="s in stores" :key="s.id" :label="s.store_name" :value="s.id" />
+          </el-select>
           <span class="muted">{{ user.display_name }}（{{ user.username }}）</span>
           <el-button text @click="doLogout">退出登录</el-button>
         </div>
